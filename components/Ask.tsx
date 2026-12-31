@@ -1,7 +1,7 @@
 'use client';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AssistantMessage } from '@/lib/agent';
 const STARTERS = ['Which day should I ski this week?', 'What are the roads like right now?', 'Which resort gets the most snow next?'];
 const DOING: Record<string, string> = { forecast: 'Reading the 14-day forecast', compare_places: 'Comparing the mountains', right_now: 'Checking live sensors', season_pattern: 'Checking the snowpack', model_accuracy: 'Checking model accuracy' };
@@ -10,11 +10,21 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
   const [text, setText] = useState('');
   const { messages, sendMessage, status, error, stop } = useChat<AssistantMessage>({ transport: new DefaultChatTransport({ api: '/api/chat', body: { place } }) });
   const busy = status === 'submitted' || status === 'streaming';
-  const ask = (t: string) => { if (t.trim() && !busy) { sendMessage({ text: t.trim() }); setText(''); } };
+  const log = useRef<HTMLDivElement>(null), follow = useRef(true), asked = messages.filter((m) => m.role === 'user').length;
+  // Follow the answer as it arrives, but keep the question in view and stop if the reader scrolls away.
+  useEffect(() => {
+    const el = log.current, q = [...(el?.querySelectorAll<HTMLElement>('.user') ?? [])].at(-1);
+    if (el && q && follow.current) el.scrollTop = Math.min(q.offsetTop, el.scrollHeight - el.clientHeight);
+  }, [messages, status, error]);
+  useEffect(() => { if (asked) log.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [asked]);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = `${b.scrollHeight + b.offsetHeight - b.clientHeight}px`; } }, [text]); // grow with the text
+  const moved = () => { follow.current = false; };
+  const ask = (t: string) => { if (t.trim() && !busy) { follow.current = true; sendMessage({ text: t.trim() }); setText(''); } };
   return (
     <div className="ask">
       <h3>Ask about your trip</h3>
-      <div className="log" aria-live="polite">
+      <div className="log" ref={log} onWheel={moved} onTouchMove={moved} aria-live="polite">
         {messages.map((m, i) => {
           const live = busy && i === messages.length - 1;
           const said = m.parts.filter((p) => p.type === 'text').map((p) => p.text).join('').trim();
@@ -27,7 +37,7 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
       {!messages.length && <div className="starters">{STARTERS.map((s) => <button key={s} onClick={() => ask(s)}>{s}</button>)}</div>}
       <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
         <label className="sr" htmlFor="q">Your question</label>
-        <input id="q" value={text} onChange={(e) => setText(e.target.value)} maxLength={400} placeholder="Driving up Friday with kids. Good idea?" autoComplete="off" />
+        <textarea id="q" ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(text); } }} maxLength={400} placeholder="Is Friday good to drive?" autoComplete="off" enterKeyHint="send" />
         {busy ? <button type="button" onClick={stop}>Stop</button> : <button disabled={!text.trim()}>Ask</button>}
       </form>
       <p className="note">AI answers can be wrong. Not for road or avalanche safety. {perDay} questions a day.</p>

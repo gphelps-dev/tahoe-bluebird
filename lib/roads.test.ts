@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { current, parseRoad, reportTime, roadSummary, ROUTES, type Road } from './roads.ts';
+import { current, DRIVES, facing, parseRoad, placeOf, reportTime, roadSummary, ROUTES, type Road } from './roads.ts';
 import { PLACES } from './places.ts';
 const page = (h: string, ...ps: string[]) => `<p><em>This highway information is the latest reported as of Wednesday, December 30th, 2026 at 09:29 PM.</em></p><h3>${h}</h3>${ps.map((p) => `<p>\n${p}\n</p>`).join('')}<hr />`;
 const R2 = 'Chains are required on all vehicles except 4-wheel-drive vehicles with snow \ntires on all 4 wheels from ', now = Date.parse('2026-12-31T05:35:00Z');
@@ -37,3 +37,9 @@ test('slashes inside place names survive, and camper-only wind notices are left 
   assert.equal(parseRoad(page('SR 89', R2 + 'Prosser Dam Rd /in Truckee/ (Nevada Co) to the Sierra/Plumas Co Line'), '89', 'CA-89')!.notices[0].where, 'Prosser Dam Rd (in Truckee) to the Sierra/Plumas Co Line');
   assert.equal(parseRoad(page('I 80', 'A high wind advisory is in effect from X to Y - Travel is not recommended for campers, trailers, or permit loads'), '80', 'I-80')!.level, 'clear');
 });
+test('direction: one-way notices are kept apart, both-way notices apply to everyone', () => {
+  const r = parseRoad(page('I 80', '**For Westbound Traffic: Is closed at Colfax (Placer Co)', '**For Eastbound Traffic: ' + R2 + 'Baxter (Placer Co) to Truckee (Nevada Co)', '**For Westbound Traffic: ' + R2 + 'Truckee (Nevada Co) to Baxter (Placer Co)', 'There is a dense fog advisory in effect at Vallejo (Solano Co)', 'Is closed at Winnemucca (Humboldt Co)'), '80', 'I-80')!;
+  assert.deepEqual(facing('80', r.notices, 'tahoe').map((n) => n.level), ['chains']); assert.deepEqual(facing('80', r.notices, 'bay').map((n) => n.level), ['closed', 'chains']);
+  assert.equal(placeOf(r.notices[0]), 'Westbound, at Colfax'); assert.deepEqual(r.low!.map((n) => n.where), ['At Vallejo']);
+});
+test('every drive reads weather from a real place', () => { for (const d of DRIVES) assert.ok(PLACES.some((p) => p.id === d.at), d.id); });

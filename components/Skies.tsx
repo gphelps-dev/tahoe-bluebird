@@ -46,10 +46,10 @@ export default function Skies({ days, first, sky: bg, header, children }: { days
             {d.byModel.map((m) => { const info = MODELS.find((x) => x.id === m.model)!; return (
               <div key={m.model}>
                 <span><b>{info.name}</b> {info.from}</span>
-                <span className="track"><i style={{ left: `${(m.snow.lo / top) * 100}%`, right: `${100 - (m.snow.hi / top) * 100}%` }} /><u style={{ left: `${(m.snow.mid / top) * 100}%` }} /></span>
+                <span className="track"><i style={{ left: `${(m.snow.lo / top) * 100}%`, right: `${100 - (m.snow.hi / top) * 100}%` }} /></span>
                 <span className="val">{m.snow.mid.toFixed(m.snow.mid < 10 ? 1 : 0)} in</span><span className="trust">{pct(m.weight)} of the vote</span>
               </div>); })}
-            <div className="blend"><span><b>Our blend</b></span><span className="track"><i style={{ left: `${(d.snow.lo / top) * 100}%`, right: `${100 - (d.snow.hi / top) * 100}%` }} /><u style={{ left: `${(d.snow.mid / top) * 100}%` }} /></span><span className="val">{d.snow.mid.toFixed(d.snow.mid < 10 ? 1 : 0)} in</span><span className="trust" /></div>
+            <div className="blend"><span><b>Our blend</b></span><span className="track"><i style={{ left: `${(d.snow.lo / top) * 100}%`, right: `${100 - (d.snow.hi / top) * 100}%` }} /></span><span className="val">{d.snow.mid.toFixed(d.snow.mid < 10 ? 1 : 0)} in</span><span className="trust" /></div>
           </div>
           <p className="note">The better a model has been at Tahoe, the bigger its vote.</p>
         </div>

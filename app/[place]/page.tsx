@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Forecast from '@/components/Forecast';
+import Fresh from '@/components/Fresh';
 import { getBriefing, getSite } from '@/lib/data';
 import { HOME, pathFor, placeById } from '@/lib/places';
 export const revalidate = 600;
@@ -12,5 +13,5 @@ export async function generateMetadata({ params }: P): Promise<Metadata> { const
 export default async function Page({ params }: P) {
   const { place } = await params; if (!placeById(place)) notFound();
   const [site, b] = await Promise.all([getSite(), getBriefing()]);
-  return <main><Forecast site={site} briefing={b} id={place} /></main>;
+  return <main><Fresh at={Date.now()} /><Forecast site={site} briefing={b} id={place} /></main>;
 }

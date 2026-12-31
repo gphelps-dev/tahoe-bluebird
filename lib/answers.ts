@@ -14,7 +14,7 @@ export function answers(site: Site, id: string, now: number): Answer[] {
   const top = PLACES.map((x, i) => ({ x, s: site.places[i].snow7 })).filter(({ x }) => x.kind === 'resort').sort((a, b) => b.s.mid - a.s.mid);
   const mine = current(site.roads, now).filter((r) => ROUTES[id]?.includes(r.id) && r.road);
   // Never shorten this list: leaving out a closure would read as an open road.
-  const detail = mine.map((r) => `${r.name}: ${r.road!.notices.map((n) => `${n.what[0].toLowerCase()}${n.what.slice(1)} ${/^(at|between) /i.test(n.where) ? n.where[0].toLowerCase() + n.where.slice(1) : `from ${n.where}`}`).join('; ') || 'no restrictions reported'}`).join('. ');
+  const detail = mine.map((r) => `${r.name}: ${r.road!.notices.map((n) => `${n.what[0].toLowerCase()}${n.what.slice(1)} ${n.dir ? `${n.dir}bound ` : ''}${/^(at|between) /i.test(n.where) ? n.where[0].toLowerCase() + n.where.slice(1) : `from ${n.where}`}`).join('; ') || 'no restrictions reported'}`).join('. ');
   const missing = (ROUTES[id] ?? []).length - mine.length;
   const long = (s: string) => s.replace(/ in$/, ' inches');
   return [
@@ -32,7 +32,7 @@ export function schema(site: Site, id: string, qa: Answer[]) {
   return { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebSite', '@id': `${SITE}/#site`, url: `${SITE}/`, name: 'Tahoe Bluebird', description: 'Free Lake Tahoe and Reno snow forecasts, road conditions and whiteout checks.', inLanguage: 'en-US' },
     { '@type': 'FAQPage', '@id': `${url}#page`, url, name: `${p.name} snow forecast and road conditions`, isPartOf: { '@id': `${SITE}/#site` }, dateModified: site.at, inLanguage: 'en-US',
-      about: { '@type': p.kind === 'resort' ? 'SkiResort' : 'City', name: p.name, geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lon } },
+      about: { '@type': p.kind === 'resort' ? 'SkiResort' : p.kind === 'pass' ? 'Mountain' : 'City', name: p.name, geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lon } },
       mainEntity: qa.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })) },
     ...(id === HOME ? [] : [{ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Tahoe Bluebird', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: p.name, item: url }] }]),
   ] };

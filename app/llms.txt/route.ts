@@ -17,6 +17,7 @@ Forecast updated ${site.at}. Everything below changes hourly, so quote it with i
 ${PLACES.map((p, i) => `- [${p.name}](${SITE}${pathFor(p.id)}): ${inches(site.places[i].snow7)} at ${p.ft} ft`).join('\n')}
 
 ## Roads
+All routes between the Bay Area and Tahoe: ${SITE}/driving
 ${roadsText(site.roads, now).split('\n').map((l) => `- ${l}`).join('\n')}
 
 ## Common questions

@@ -18,7 +18,7 @@ type N = number | null;
 export type Range = { lo: number; mid: number; hi: number };
 export type Day = {
   date: string; high: Range; low: Range; snow: Range; precip: Range; gust: Range | null; cloud: number;
-  pWet: number; pSnow6: number; pBluebird: number; runs: number;
+  pWet: number; pSnow1: number; pSnow6: number; pBluebird: number; runs: number;
   byModel: { model: ModelId; snow: Range; high: number; weight: number; pBluebird: number | null }[];
 };
 export type Scenario = { name: string; share: number; snow: number; daily: number[]; peak: string | null };
@@ -79,7 +79,7 @@ export function buildDays(dates: string[], members: Member[], skill: Skill): Day
       snow: range(pick((r) => r.snow)), precip: range(pick((r) => r.precip)),
       gust: windy.length ? range(windy.map((r) => [r.gust!, r.w])) : null,
       cloud: quantile(pick((r) => r.cloud), 0.5),
-      pWet: prob(pick((r) => r.precip), (v) => v >= 0.1), pSnow6: prob(pick((r) => r.snow), (v) => v >= 6), pBluebird: pFair * pCalm,
+      pWet: prob(pick((r) => r.precip), (v) => v >= 0.1), pSnow1: prob(pick((r) => r.snow), (v) => v >= 1), pSnow6: prob(pick((r) => r.snow), (v) => v >= 6), pBluebird: pFair * pCalm,
       byModel: MODELS.filter((m) => present.includes(m.id)).map(({ id }) => {
         const mine = rows.filter((r) => r.m === id);
         return { model: id, weight: wP[id]!, snow: range(mine.map((r) => [r.snow, 1])), high: quantile(mine.map((r) => [r.high, 1]), 0.5), pBluebird: mine.filter(fair).length / mine.length };

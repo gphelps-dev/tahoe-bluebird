@@ -1,4 +1,4 @@
-export type Place = { id: string; name: string; lat: number; lon: number; ft: number; at: string; kind: 'resort' | 'town' };
+export type Place = { id: string; name: string; lat: number; lon: number; ft: number; at: string; kind: 'resort' | 'town' | 'pass' };
 // ft is the elevation the forecast is made for, not the summit.
 export const PLACES: Place[] = [
   { id: 'northstar', name: 'Northstar', lat: 39.265, lon: -120.121, ft: 7800, at: 'mid-mountain', kind: 'resort' },
@@ -8,6 +8,7 @@ export const PLACES: Place[] = [
   { id: 'heavenly', name: 'Heavenly', lat: 38.935, lon: -119.94, ft: 8500, at: 'mid-mountain', kind: 'resort' },
   { id: 'sierra', name: 'Sierra-at-Tahoe', lat: 38.8, lon: -120.08, ft: 7800, at: 'mid-mountain', kind: 'resort' },
   { id: 'kirkwood', name: 'Kirkwood', lat: 38.684, lon: -120.065, ft: 8800, at: 'mid-mountain', kind: 'resort' },
+  { id: 'donner-pass', name: 'Donner Pass', lat: 39.34, lon: -120.342, ft: 7200, at: 'I-80 summit', kind: 'pass' },
   { id: 'truckee', name: 'Truckee', lat: 39.328, lon: -120.183, ft: 5820, at: 'town', kind: 'town' },
   { id: 'tahoe-city', name: 'Tahoe City', lat: 39.168, lon: -120.143, ft: 6250, at: 'lake level', kind: 'town' },
   { id: 'south-lake', name: 'South Lake Tahoe', lat: 38.94, lon: -119.977, ft: 6240, at: 'lake level', kind: 'town' },
