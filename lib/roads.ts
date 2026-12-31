@@ -79,12 +79,13 @@ export function parseRoad(html: string, id: string, name: string): Road | null {
   const bayOnly = BAY.some((x) => x.id === id), valley = LOW[id] && inCounty(LOW[id]); // a Bay road line with no county is shown, not guessed away
   return { id, name, at, level: notices[0]?.level ?? 'clear', notices, low: valley ? collect((l) => bayOnly ? valley.test(l) || !ANY.test(l) : !near(l) && valley.test(l)) : [] };
 }
-export async function fetchRoads(): Promise<(Road | null)[]> {
-  const r = await Promise.allSettled([...ROADS, ...BAY].map(async (x) => { const res = await fetch(`https://roads.dot.ca.gov/roadscell.php?roadnumber=${x.id}`, { headers: { 'User-Agent': 'tahoe-weather-site' }, cache: 'no-store', signal: AbortSignal.timeout(12_000) }); if (!res.ok) throw new Error(`road ${x.id} ${res.status}`); return parseRoad(await res.text(), x.id, x.name); }));
-  const out = r.map((x) => (x.status === 'fulfilled' ? x.value : null));
-  if (out.every((x) => !x)) throw new Error('no road report could be read');
-  return out;
+export const ALL = [...ROADS, ...BAY];
+/** One road's report. Caltrans is slow in big storms, so it gets a second try. */
+export async function fetchRoad(x: { id: string; name: string }): Promise<Road> {
+  const once = async () => { const res = await fetch(`https://roads.dot.ca.gov/roadscell.php?roadnumber=${x.id}`, { headers: { 'User-Agent': 'tahoe-weather-site' }, cache: 'no-store', signal: AbortSignal.timeout(12_000) }); if (!res.ok) throw new Error(`road ${x.id} ${res.status}`); const road = parseRoad(await res.text(), x.id, x.name); if (!road) throw new Error(`road ${x.id} unreadable`); return road; };
+  return once().catch(once);
 }
+export const fetchRoads = async () => (await Promise.allSettled(ALL.map(fetchRoad))).map((x) => (x.status === 'fulfilled' ? x.value : null));
 /** Reports older than 90 minutes are treated as missing. */
 export const fresh = (all: (Road | null)[] | null, id: string, now: number): Road | null => { const r = all?.find((y) => y?.id === id) ?? null; return r && now - Date.parse(r.at) < 90 * 6e4 ? r : null; };
 /** A closure at the valley end still stops the drive, so it counts here too. */

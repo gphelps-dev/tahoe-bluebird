@@ -6,7 +6,8 @@ import bundled from './skill.json';
 import type { SkillFile } from './skill.ts';
 import { fetchAlerts, fetchDiscussion, fetchEnsembles, fetchGround, fetchHourly, fetchNews, fetchOni, fetchSnowpack, ymd, type Block } from './sources.ts';
 import { fetchOfficial } from './official.ts';
-import { fetchRoads } from './roads.ts';
+import { ALL, fetchRoad } from './roads.ts';
+import { merge, onPath, parseCc, parseChp, parseLcs, stamp, type Feed } from './live.ts';
 import { readJson } from './store.ts';
 
 export type PlaceForecast = { id: string; days: Day[]; snow3: Range; snow7: Range; scenarios: Scenario[] };
@@ -35,7 +36,17 @@ const ground = live(fetchGround, 'ground-3', 600, 30);
 const alerts = live(fetchAlerts, 'alerts-4', 300, 20);
 const discussion = live(fetchDiscussion, 'afd-2', 1800, 180);
 const snowpack = live(fetchSnowpack, 'snow-2', 7200, 1440);
-const roads = live(fetchRoads, 'roads-3', 300, 20);
+/** Each road keeps its own last good report, so one failed request does not blank the others. */
+const each = ALL.map((x) => live(() => fetchRoad(x), `road-1-${x.id}`, 300, 45));
+const roads = async () => { const r = await Promise.allSettled(each.map((f) => f())); r.forEach((x, i) => x.status === 'rejected' && console.error('source down', 'road', ALL[i].id, x.reason?.message)); return r.map((x) => (x.status === 'fulfilled' ? x.value : null)); };
+const old = (t: number) => { if (!(Date.now() - t < 30 * 6e4)) throw new Error('feed is out of date'); };
+const grab = async (url: string) => { const r = await fetch(url, { headers: { 'User-Agent': 'tahoe-weather-site' }, cache: 'no-store', signal: AbortSignal.timeout(12_000) }); if (!r.ok) throw new Error(`${r.status}`); return r; };
+const caltrans = (key: string) => async (d: string) => { const { data } = await (await grab(`https://cwwp2.dot.ca.gov/data/d${+d}/${key}/${key}StatusD${d}.json`)).json(); old(stamp(data, key)); return data; };
+const both = async <T,>(key: string, read: (d: unknown[]) => T) => read((await Promise.all(['03', '10'].map(caltrans(key)))).flat());
+const closures = live(() => both('lcs', parseLcs), 'lcs-1', 60, 10), signs = live(() => both('cc', parseCc), 'cc-2', 60, 10);
+const chp = live(async () => { const r = await grab('https://media.chp.ca.gov/sa_xml/sa.xml'); old(Date.parse(r.headers.get('last-modified') ?? '')); const t = await r.text(); if (!t.includes('</State>')) throw new Error('incomplete'); return parseChp(t); }, 'chp-1', 60, 10);
+/** What is happening on the roads this minute. Anything that failed is named, so the map never implies all clear. */
+export const getFeed = async (): Promise<Feed> => { const [l, c, h] = await Promise.all([soft(closures(), 'closures'), soft(signs(), 'chain signs'), soft(chp(), 'chp')]); const events = merge(l ?? [], c?.events ?? [], h ?? []), roads = { ...c?.roads }; for (const e of l ?? []) if (e.kind === 'closed') roads[e.road] = 'closed'; return { at: Date.now(), events, chains: (c?.chains ?? []).filter((q) => !events.some((e) => e.kind === 'closed' && e.path && onPath(e.path, q))), roads, missing: [!l && 'closure reports', !c && 'chain controls', !h && 'crash reports'].filter((x): x is string => !!x) }; };
 const news = live(fetchNews, 'news-2', 3600, 180);
 const oni = unstable_cache(fetchOni, ['oni-1'], { revalidate: 86400 });
 export const getBriefing = unstable_cache(() => readJson<Briefing>('briefing'), ['briefing-1'], { revalidate: 900, tags: ['briefing'] });
