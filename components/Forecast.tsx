@@ -58,7 +58,7 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
           <b>{b.rain * 10 > b.snow ? `${b.rain.toFixed(1)} rain` : b.snow < 0.1 ? '0 in' : `${b.snow.toFixed(1)} in`}</b><span>{Math.round(b.temp)}°</span><span>{Math.round(b.gust)} mph</span><span>{(Math.round(b.freezing / 100) / 10).toFixed(1)}k ft</span></li>; })}</ol></div><p className="note">Every three hours: snow or rain, temperature, gusts, freezing level.</p></div>}
       </div></section>
 
-      <section className="deep" id="outlook"><div className="band two">
+      <section className="deep" id="outlook"><div className={briefing ? 'band two' : 'band'}>
         <div className="brief">
           {briefing ? <>
             <h2>{briefing.headline}</h2><p className="lede">{briefing.outlook}</p>
@@ -68,10 +68,11 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
           </> : <>
             <h2>What the official forecasters say</h2>
             {site.discussion?.key.length ? <ul className="plain">{site.discussion.key.slice(0, 3).map((x) => <li key={x}><span>{x.split(/(?<=\.)\s/)[0]}</span></li>)}</ul> : <p>The National Weather Service discussion could not be loaded.</p>}
-            <p className="note">{site.discussion && `National Weather Service Reno, ${clock(site.discussion.issued)}. `}Our AI briefing is on its way.</p>
+            <p className="note">{site.discussion && `National Weather Service Reno, ${clock(site.discussion.issued)}. `}</p>
           </>}
         </div>
-        <Ask key={id} place={id} perDay={QUESTIONS_PER_DAY} />
+        {/* No briefing yet means the AI account is not working, so do not offer questions. */}
+        {briefing && <Ask key={id} place={id} perDay={QUESTIONS_PER_DAY} />}
       </div></section>
 
       {!!f.scenarios.length && <section className="band"><h2>{f.scenarios.length === 3 ? 'Three ways' : 'Two ways'} the next two weeks could go</h2>
