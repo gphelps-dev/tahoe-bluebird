@@ -5,6 +5,7 @@ import { checkReports } from '@/lib/check';
 import { MODELS, fmtVis, localTo, nextBluebird, whiteout } from '@/lib/engine';
 import { clock, inches, longDay, midDay, pct, sky, weekday } from '@/lib/format';
 import { QUESTIONS_PER_DAY } from '@/lib/limit';
+import { ROUTES, current, roadSummary } from '@/lib/roads';
 import { PLACES, pathFor } from '@/lib/places';
 import season from '@/lib/season.json';
 import Ask from './Ask';
@@ -23,6 +24,13 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
   const grad = days.map((d, i) => `${sky(d)} ${((i + 0.5) / days.length) * 100}%`).join(',');
   const fresh = site.ground.filter((g) => Date.now() - Date.parse(g.time) < 3 * 3600e3);
   const checks = checkReports({ ground: site.ground, alerts: site.alerts, block: site.hourly?.[k]?.[0], place: where, news: site.news, now: Date.now() }), clash = checks.filter((c) => c.result === 'conflict').length;
+  const roads = current(site.roads, Date.now()), route = ROUTES[id] ?? [], mine = roads.filter((r) => route.includes(r.id)), others = roads.filter((r) => !route.includes(r.id)), asOf = roads.find((r) => r.road)?.road?.at;
+  const shut = others.filter((r) => r.road?.level === 'closed').length, nevada = ['mt-rose', 'heavenly', 'south-lake', 'reno'].includes(id);
+  const roadRow = (r: (typeof roads)[number]) => <li key={r.id}>
+    <span className="road"><b>{r.name}</b>{r.over}</span>
+    <div>{!r.road ? <p>No current report. Check QuickMap.</p> : !r.road.notices.length ? <p>No restrictions reported.</p>
+      : r.road.notices.map((n) => <p key={n.what + n.where}><b className={n.level}>{n.what}</b><span>{n.where}{n.why && `, ${n.why}`}</span></p>)}</div></li>;
+  const nevadaRow = <li key="nv"><span className="road"><b>Nevada roads</b>Mt. Rose Highway, east shore, Reno</span><div><p>We have no live feed for these yet. <a href="https://www.nvroads.com/">Check nvroads.com</a></p></div></li>;
   const hourly = site.hourly?.[k], hMax = Math.max(1, ...(hourly ?? []).map((b) => b.snow + b.rain * 10));
   const acc = site.accuracy, wins = acc.scores.filter((s) => s.blend < Math.min(...Object.values(s.models))).length;
   const top7 = Math.max(1, ...site.places.map((p) => p.snow7.hi));
@@ -34,13 +42,14 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
       <Skies key={id} days={days} first={next.likely ? days.indexOf(next.day) : 0} sky={`linear-gradient(to bottom, rgb(5 20 50 / .32), transparent 62%), linear-gradient(90deg, ${grad})`} header={<header className="hero">
         <div className="bar">
           <Link className="logo" href="/">Tahoe Bluebird</Link>
-          <nav aria-label="Page"><a href="#now">Right now</a><a href="#outlook">Outlook</a><a href="#mountains">Mountains</a><a href="#accuracy">Accuracy</a></nav>
+          <nav aria-label="Page"><a href="#now">Right now</a><a href="#roads">Roads</a><a href="#outlook">Outlook</a><a href="#mountains">Mountains</a><a href="#accuracy">Accuracy</a></nav>
         </div>
         <Places id={id} />
         <div className="lead">
           <div><h1>{f.snow3.hi >= 1 ? <><strong style={{ ['--em' as string]: `${Math.round(f.snow3.lo)}${Math.round(f.snow3.hi)}`.length * 0.6 + 1.3 }}>{Math.round(f.snow3.lo)}<s>–</s>{Math.round(f.snow3.hi)}<abbr title="inches">″</abbr></strong> of snow {where}, today through {longDay(days[2].date).split(',')[0]}</>
             : <><strong style={{ ['--em' as string]: 2.6 }}>{pct(next.day.pBluebird)}</strong> bluebird odds {where} on {longDay(next.day.date)}</>}</h1></div>
           <div className="quick">
+            <a href="#roads" className="wide"><span>Driving</span><b>{roadSummary(id, site.roads, Date.now())}</b></a>
             <a href="#now"><span>Whiteout?{clash > 0 && ' Reports conflict.'}</span><b>{v.title}</b></a>
             <a href="#day"><span>{next.likely ? 'Next bluebird day' : 'Best bluebird odds'}</span><b>{midDay(next.day.date)}, {pct(next.day.pBluebird)}</b></a>
           </div>
@@ -61,6 +70,12 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
           <span className="col"><i style={{ height: `${((b.snow + b.rain * 10) / hMax) * 100}%` }} className={b.rain * 10 > b.snow ? 'rain' : ''} /></span>
           <b>{b.rain * 10 > b.snow ? `${b.rain.toFixed(1)} rain` : b.snow < 0.1 ? '0 in' : `${b.snow.toFixed(1)} in`}</b><span>{Math.round(b.temp)}°</span><span>{Math.round(b.gust)} mph</span><span>{(Math.round(b.freezing / 100) / 10).toFixed(1)}k ft</span></li>; })}</ol></div><p className="note">Every three hours: snow or rain, temperature, gusts, freezing level.</p></div>}
       </div></section>
+
+      <section className="band" id="roads"><h2>Driving to {place.name}</h2>
+        <p className="lede">{roadSummary(id, site.roads, Date.now())}.</p>
+        <ul className="roads">{mine.map(roadRow)}{(nevada || !mine.length) && nevadaRow}</ul>
+        <details><summary>Other Tahoe roads{shut > 0 && `, ${shut} with closures`}</summary><ul className="roads">{others.map(roadRow)}{!nevada && nevadaRow}</ul></details>
+        <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}Roads change fast in a storm. Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> right before you leave.</p></section>
 
       <section className="deep" id="outlook"><div className={briefing ? 'band two' : 'band'}>
         <div className="brief">
