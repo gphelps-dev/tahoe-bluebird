@@ -130,7 +130,7 @@ export function scenarios(dates: string[], members: Member[], from = 3): Scenari
 }
 
 export type Ground = { station: string; name: string; ft: number; time: string; visMi: number | null; gustMph: number | null; windMph: number | null; tempF: number | null; text: string };
-export type Alert = { event: string; headline: string; ends: string | null; severity: string; instruction: string | null; tahoe: boolean; reno: boolean };
+export type Alert = { event: string; headline: string; ends: string | null; starts?: string | null; severity: string; instruction: string | null; tahoe: boolean; reno: boolean };
 export type Verdict = { level: 'yes' | 'ridges' | 'no' | 'unknown'; title: string; why: string };
 /** NWS calls it blizzard conditions when snow cuts visibility below 1/4 mile with 35 mph wind. */
 export function whiteout(ground: Ground[], alerts: Alert[] | null, now: number): Verdict {

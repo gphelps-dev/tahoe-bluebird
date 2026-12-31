@@ -80,7 +80,7 @@ export async function fetchAlerts(): Promise<Alert[]> {
   const by = new Map<string, Alert>();
   for (const { properties: p } of d.features) {
     const z = p.geocode?.UGC ?? [], tahoe = z.includes('CAZ072') || z.includes('NVZ002'), reno = z.includes('NVZ003'), old = by.get(`${p.event}|${p.ends}`);
-    if (old) { old.tahoe ||= tahoe; old.reno ||= reno; } else by.set(`${p.event}|${p.ends}`, { event: p.event!, headline: p.headline ?? '', ends: p.ends ?? p.expires ?? null, severity: p.severity ?? '', instruction: p.instruction ?? null, tahoe, reno });
+    if (old) { old.tahoe ||= tahoe; old.reno ||= reno; } else by.set(`${p.event}|${p.ends}`, { event: p.event!, headline: p.headline ?? '', ends: p.ends ?? p.expires ?? null, starts: p.onset ?? null, severity: p.severity ?? '', instruction: p.instruction ?? null, tahoe, reno });
   }
   return [...by.values()];
 }
@@ -145,4 +145,25 @@ export async function fetchOni(): Promise<{ season: string; year: number; value:
   const [season, year, , value] = (await r.text()).trim().split('\n').at(-1)!.trim().split(/\s+/);
   if (!r.ok || !Number.isFinite(Number(value))) throw new Error('ONI unreadable');
   return { season, year: Number(year), value: Number(value) };
+}
+
+export type Headline = { source: string; title: string; url: string; at: string };
+// Public RSS feeds. Reno and Sacramento stations cover a wide area, so their headlines must name our region.
+const FEEDS: { source: string; url: string; wide?: boolean }[] = [
+  { source: 'South Tahoe Now', url: 'https://southtahoenow.com/feed' }, { source: 'Sierra Sun', url: 'https://www.sierrasun.com/feed/' }, { source: 'Tahoe Daily Tribune', url: 'https://www.tahoedailytribune.com/feed/' },
+  { source: 'KOLO 8 Reno', url: 'https://www.kolotv.com/arc/outboundfeeds/rss/?outputType=xml', wide: true }, { source: 'KRNV News 4 Reno', url: 'https://mynews4.com/news/local.rss', wide: true }, { source: 'KCRA 3', url: 'https://www.kcra.com/topstories-rss', wide: true },
+];
+const REGION = /tahoe|sierra|truckee|donner|reno|washoe|northern nevada|i-80|highway 50|mt\.? rose|palisades|northstar|heavenly|kirkwood/i;
+const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const plain = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (m, d, h, n) => { const c = d ? Number(d) : h ? parseInt(h, 16) : 0; return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : ENT[n] ?? m; }).replace(/\s+/g, ' ').trim();
+export function parseFeed(xml: string, source: string, wide = false): Headline[] {
+  const tag = (i: string, t: string) => plain(i.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`))?.[1] ?? '');
+  return (xml.match(/<item[ >][\s\S]*?<\/item>/g) ?? []).slice(0, 30).map((i) => ({ source, title: tag(i, 'title').slice(0, 160), url: tag(i, 'link'), at: tag(i, 'pubDate') }))
+    .filter((h) => h.title && /^https?:\/\//.test(h.url) && Number.isFinite(Date.parse(h.at)) && (!wide || REGION.test(h.title)));
+}
+export async function fetchNews(): Promise<Headline[]> {
+  const r = await Promise.allSettled(FEEDS.map(async (f) => { const x = await fetch(f.url, { headers: { 'User-Agent': 'tahoe-weather-site' }, cache: 'no-store', signal: AbortSignal.timeout(10_000) }); if (!x.ok) throw new Error(`${f.source} ${x.status}`); return parseFeed(await x.text(), f.source, f.wide); }));
+  if (r.every((x) => x.status === 'rejected')) throw new Error('no news feed answered');
+  const seen = new Set<string>();
+  return r.flatMap((x) => (x.status === 'fulfilled' ? x.value : [])).filter((h) => !seen.has(h.title) && seen.add(h.title)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 60);
 }

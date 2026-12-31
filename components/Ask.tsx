@@ -18,9 +18,9 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
         {messages.map((m) => {
           const said = m.parts.filter((p) => p.type === 'text').map((p) => p.text).join('').trim();
           const tool = m.parts.findLast((p) => p.type.startsWith('tool-'));
-          return <p key={m.id} className={m.role}>{said || (tool ? `${DOING[tool.type.slice(5)] ?? 'Looking that up'}…` : 'Thinking…')}</p>;
+          return <p key={m.id} className={m.role}>{said || (tool ? `${DOING[tool.type.slice(5)] ?? 'Looking that up'}` : 'Thinking')}</p>;
         })}
-        {status === 'submitted' && messages.at(-1)?.role === 'user' && <p className="assistant">Thinking…</p>}
+        {status === 'submitted' && messages.at(-1)?.role === 'user' && <p className="assistant">Thinking</p>}
         {error && <p className="assistant" role="alert">{error.message.length < 140 && !error.message.startsWith('{') ? error.message : 'The assistant is unavailable right now. The forecast on this page is still live.'}</p>}
       </div>
       {!messages.length && <div className="starters">{STARTERS.map((s) => <button key={s} onClick={() => ask(s)}>{s}</button>)}</div>}

@@ -3,8 +3,6 @@ import { useState } from 'react';
 import { MODELS, type Day } from '@/lib/engine';
 import { inches, longDay, pct, shortDate, sky, weekday } from '@/lib/format';
 
-const flakes = (d: Day, k: number) => Array.from({ length: Math.min(34, Math.round(d.snow.mid * 3)) }, (_, i) => ({ x: (i * 61 + k * 23) % 97, y: (i * 37 + k * 11) % 96, s: 3 + ((i * 7) % 4) }));
-
 export default function Skies({ days, first, sky: bg, header, children }: { days: Day[]; first: number; sky: string; header: React.ReactNode; children: React.ReactNode }) {
   const [sel, setSel] = useState(first);
   const d = days[sel], top = Math.max(1, ...d.byModel.map((m) => m.snow.hi), d.snow.hi);
@@ -16,7 +14,6 @@ export default function Skies({ days, first, sky: bg, header, children }: { days
       <div className="days" role="group" aria-label="Choose a day">
         {days.map((x, i) => (
           <button key={x.date} aria-pressed={i === sel} onClick={() => setSel(i)} style={{ ['--sky' as string]: sky(x) }}>
-            <span className="fall" aria-hidden="true">{flakes(x, i).map((f, j) => <i key={j} style={{ left: f.x + '%', top: f.y + '%', width: f.s, height: f.s }} />)}</span>
             <b>{i === 0 ? 'Today' : weekday(x.date)}</b><span>{shortDate(x.date)}</span>
             <strong>{Math.round(x.high.mid)}°</strong><span>{Math.round(x.low.mid)}°</span>
             <em>{x.snow.hi < 0.5 ? (x.pWet > 0.5 ? 'Rain' : 'Dry') : inches(x.snow)}</em>

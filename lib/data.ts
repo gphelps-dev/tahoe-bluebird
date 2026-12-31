@@ -4,7 +4,7 @@ import { buildDays, scenarios, snowTotal, type Day, type Range, type Scenario } 
 import { PLACES } from './places.ts';
 import bundled from './skill.json';
 import type { SkillFile } from './skill.ts';
-import { fetchAlerts, fetchDiscussion, fetchEnsembles, fetchGround, fetchHourly, fetchOni, fetchSnowpack, type Block } from './sources.ts';
+import { fetchAlerts, fetchDiscussion, fetchEnsembles, fetchGround, fetchHourly, fetchNews, fetchOni, fetchSnowpack, type Block } from './sources.ts';
 import { readJson } from './store.ts';
 
 export type PlaceForecast = { id: string; days: Day[]; snow3: Range; snow7: Range; scenarios: Scenario[] };
@@ -24,16 +24,17 @@ export const getForecasts = unstable_cache(async (): Promise<Forecasts> => {
 }, ['forecasts-3'], { revalidate: 900, tags: ['forecast'] });
 const hourly = unstable_cache(fetchHourly, ['hourly-2'], { revalidate: 3600 });
 const ground = unstable_cache(fetchGround, ['ground-2'], { revalidate: 600 });
-const alerts = unstable_cache(fetchAlerts, ['alerts-2'], { revalidate: 300 });
+const alerts = unstable_cache(fetchAlerts, ['alerts-3'], { revalidate: 300 });
 const discussion = unstable_cache(fetchDiscussion, ['afd-1'], { revalidate: 1800 });
 const snowpack = unstable_cache(fetchSnowpack, ['snow-1'], { revalidate: 7200 });
+const news = unstable_cache(fetchNews, ['news-1'], { revalidate: 900 });
 const oni = unstable_cache(fetchOni, ['oni-1'], { revalidate: 86400 });
 export const getBriefing = unstable_cache(() => readJson<Briefing>('briefing'), ['briefing-1'], { revalidate: 900, tags: ['briefing'] });
 
 const soft = <T,>(p: Promise<T>, name: string): Promise<T | null> => p.catch((e) => { console.error('source down', name, e?.message); return null; });
 /** The forecast is required; everything else degrades to null and the page says so. */
 export async function getSite() {
-  const [f, h, g, a, d, s, n, sk] = await Promise.all([getForecasts(), soft(hourly(), 'hourly'), soft(ground(), 'ground'), soft(alerts(), 'alerts'), soft(discussion(), 'discussion'), soft(snowpack(), 'snowpack'), soft(oni(), 'oni'), getSkill()]);
-  return { ...f, hourly: h as Block[][] | null, ground: g ?? [], alerts: a, discussion: d, snowpack: s, oni: n, accuracy: sk };
+  const [f, h, g, a, d, s, n, w, sk] = await Promise.all([getForecasts(), soft(hourly(), 'hourly'), soft(ground(), 'ground'), soft(alerts(), 'alerts'), soft(discussion(), 'discussion'), soft(snowpack(), 'snowpack'), soft(oni(), 'oni'), soft(news(), 'news'), getSkill()]);
+  return { ...f, hourly: h as Block[][] | null, ground: g ?? [], alerts: a, discussion: d, snowpack: s, oni: n, news: w, accuracy: sk };
 }
 export type Site = Awaited<ReturnType<typeof getSite>>;

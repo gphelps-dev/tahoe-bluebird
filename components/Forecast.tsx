@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Briefing } from '@/lib/agent';
 import type { Site } from '@/lib/data';
+import { checkReports } from '@/lib/check';
 import { MODELS, fmtVis, localTo, nextBluebird, whiteout } from '@/lib/engine';
 import { clock, inches, longDay, midDay, pct, sky, weekday } from '@/lib/format';
 import { QUESTIONS_PER_DAY } from '@/lib/limit';
@@ -21,6 +22,7 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
   const next = nextBluebird(days), v = whiteout(site.ground, site.alerts, Date.now());
   const grad = days.map((d, i) => `${sky(d)} ${((i + 0.5) / days.length) * 100}%`).join(',');
   const fresh = site.ground.filter((g) => Date.now() - Date.parse(g.time) < 3 * 3600e3);
+  const checks = checkReports({ ground: site.ground, alerts: site.alerts, block: site.hourly?.[k]?.[0], place: where, news: site.news, now: Date.now() }), clash = checks.filter((c) => c.result === 'conflict').length;
   const hourly = site.hourly?.[k], hMax = Math.max(1, ...(hourly ?? []).map((b) => b.snow + b.rain * 10));
   const acc = site.accuracy, wins = acc.scores.filter((s) => s.blend < Math.min(...Object.values(s.models))).length;
   const top7 = Math.max(1, ...site.places.map((p) => p.snow7.hi));
@@ -36,14 +38,13 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
         </div>
         <Places id={id} />
         <div className="lead">
-          <div><h1>{f.snow3.hi >= 1 ? <><strong>{Math.round(f.snow3.lo)}–{Math.round(f.snow3.hi)}<abbr title="inches">″</abbr></strong> of snow {where}, today through {longDay(days[2].date).split(',')[0]}</>
+          <div><h1>{f.snow3.hi >= 1 ? <><strong>{Math.round(f.snow3.lo)}<s>–</s>{Math.round(f.snow3.hi)}<abbr title="inches">″</abbr></strong> of snow {where}, today through {longDay(days[2].date).split(',')[0]}</>
             : <><strong>{pct(next.day.pBluebird)}</strong> bluebird odds {where} on {longDay(next.day.date)}</>}</h1></div>
           <div className="quick">
-            <a href="#now"><span>Whiteout?</span><b>{v.title}</b></a>
+            <a href="#now"><span>Whiteout?{clash > 0 && ' Reports conflict.'}</span><b>{v.title}</b></a>
             <a href="#day"><span>{next.likely ? 'Next bluebird day' : 'Best bluebird odds'}</span><b>{midDay(next.day.date)}, {pct(next.day.pBluebird)}</b></a>
           </div>
         </div>
-        {days[0].snow.mid >= 1 && <div className="storm" aria-hidden="true">{Array.from({ length: 46 }, (_, i) => <i key={i} style={{ left: `${(i * 61.8) % 100}%`, width: 3 + (i % 4) * 1.6, height: 3 + (i % 4) * 1.6, animationDuration: `${7 + ((i * 5) % 9) - (i % 4)}s`, animationDelay: `${-((i * 37) % 160) / 10}s` }} />)}</div>}
         <p className="key">Snow and bluebird odds, next 14 days</p>
       </header>}><Ridge /></Skies>
 
@@ -52,6 +53,9 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
           <p className="note">When sources conflict we trust sensors first, then official forecasters, then models.</p></div>
         <div className="sensors">{fresh.length ? fresh.map((g) => <div key={g.station}><b>{g.name}</b><span>{g.ft.toLocaleString()} ft, {clock(g.time)}</span>
           <span className="read">{[g.visMi != null && `Sees ${fmtVis(g.visMi)}`, g.gustMph != null ? `gusts ${Math.round(g.gustMph)} mph` : g.windMph != null && `wind ${Math.round(g.windMph)} mph`, g.tempF != null && `${Math.round(g.tempF)}°`].filter(Boolean).join(', ') || 'No readings'}</span></div>) : <p>No ground sensor has reported in the last three hours.</p>}</div>
+        {!!checks.length && <div className="checks"><h3>{clash ? `${clash} ${clash === 1 ? 'report conflicts' : 'reports conflict'} with live sensors` : 'No conflicts with live sensors'}</h3>
+          <ul>{checks.map((c) => <li key={c.who + c.says} className={c.result}><b>{c.who}</b><span>{c.url ? <a href={c.url}>{c.says}</a> : c.says}</span><span>{c.sensors}</span><em>{c.warning && c.result === 'conflict' ? 'Not in valleys' : { match: 'Matches', conflict: 'Conflicts', unknown: 'Can’t confirm', none: 'No claim' }[c.result]}</em></li>)}</ul>
+          <p className="note">Not an all-clear. Official warnings still stand, and no sensor here can see the ridges.</p></div>}
         {hourly && <div className="hours"><h3>Next 48 hours {where}</h3><div className="scroll" tabIndex={0} role="region" aria-label="Next 48 hours"><ol>{hourly.map((b, i) => { const [d, t] = b.time.split('T'), h = Number(t.slice(0, 2)); return <li key={b.time}>
           <span className="when"><b>{i === 0 || h < 3 ? weekday(d) : ''}</b>{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</span>
           <span className="col"><i style={{ height: `${((b.snow + b.rain * 10) / hMax) * 100}%` }} className={b.rain * 10 > b.snow ? 'rain' : ''} /></span>
