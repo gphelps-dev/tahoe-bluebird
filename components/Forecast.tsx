@@ -140,8 +140,8 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
 
       <div className="band"><Caution /></div>
       <footer><div className="band"><p className="logo">Tahoe Bluebird</p>
-        <p>Made by Gary Phelps. Free. No ads. No sign-up.</p><p className="note">Bluebird: dry, under 30% cloud, gusts under 30 mph.</p>
-        <p className="note">Data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ECMWF, NOAA, DWD, Canadian Meteorological Centre), National Weather Service, USDA NRCS. Updated {clock(site.at)}.</p></div></footer>
+        <p>Made by Gary Phelps. Free. No ads. No sign-up.</p><p className="note">Snow forecast updated {clock(site.at)}, refreshes hourly.</p><p className="note">Bluebird: dry, under 30% cloud, gusts under 30 mph.</p>
+        <p className="note">Data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ECMWF, NOAA, DWD, Canadian Meteorological Centre), National Weather Service, USDA NRCS.</p></div></footer>
     </>
   );
 }
