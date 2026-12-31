@@ -43,6 +43,7 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
         <div className="bar">
           <Link className="logo" href="/">Tahoe Bluebird</Link>
           <nav aria-label="Page"><a href="#now">Right now</a><a href="#roads">Roads</a><a href="#outlook">Outlook</a><a href="#mountains">Mountains</a><a href="#accuracy">Accuracy</a></nav>
+          <a className="stuck" href="#stuck">Stuck?</a>
         </div>
         <Places id={id} />
         <div className="lead">
@@ -75,7 +76,12 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
         <p className="lede">{roadSummary(id, site.roads, Date.now())}.</p>
         <ul className="roads">{mine.map(roadRow)}{(nevada || !mine.length) && nevadaRow}</ul>
         <details><summary>Other Tahoe roads{shut > 0 && `, ${shut} with closures`}</summary><ul className="roads">{others.map(roadRow)}{!nevada && nevadaRow}</ul></details>
-        <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}Roads change fast in a storm. Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> right before you leave.</p></section>
+        <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}Roads change fast in a storm. Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> right before you leave.</p>
+        <aside className="help" id="stuck"><h3>Stuck in the snow?</h3>
+          <p>In danger, hurt or getting cold? Call 911 first.</p>
+          <p>Safe but stuck? NorCal 4x4 Rescue is a volunteer group that pulls people out for free. Post your location, vehicle and what happened.</p>
+          <p className="acts"><a className="btn hot" href="tel:911">Call 911</a><a className="btn" href="https://www.facebook.com/groups/412330832456303/" target="_blank" rel="noopener noreferrer">Ask NorCal 4x4 Rescue</a></p>
+          <p className="note">Stay with your car. Keep the exhaust pipe clear of snow before running the engine. The group is on Facebook and is not run by us, so help is not guaranteed.</p></aside></section>
 
       <section className="deep" id="outlook"><div className={briefing ? 'band two' : 'band'}>
         <div className="brief">
@@ -111,13 +117,10 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
       <section className="band two"><div><h2>The snowpack today</h2>
         {site.snowpack ? <div className="pack">{site.snowpack.map((s) => <div key={s.name}><span><b>{s.name}</b>{s.ft.toLocaleString()} ft</span><span className="track"><i style={{ width: `${Math.min(100, (s.pct ?? 0) / 2)}%` }} /><u style={{ left: '50%' }} /></span><span className="val">{s.pct == null ? 'n/a' : `${s.pct}%`}</span><span>{s.depth == null ? '' : `${s.depth} in deep`}</span></div>)}</div> : <p>Snow sensors could not be reached.</p>}
         <p className="note">Percent of normal for today’s date. The mark is normal.</p></div>
-        <div><h2>{site.oni && site.oni.value >= 0.5 ? `${site.oni.value >= 2 ? 'Very strong' : site.oni.value >= 1.5 ? 'Strong' : 'Active'} El Niño. No guarantees` : 'What El Niño has meant for Tahoe'}</h2>
-        <div className="scatter" role="img" aria-label={`Peak Tahoe snowpack against El Niño strength for ${season.length} winters. Strong El Niño winters ranged from ${Math.min(...strong.map((s) => s.pct))} to ${Math.max(...strong.map((s) => s.pct))} percent of median.`}>
-          <hr style={{ bottom: `${(100 / 240) * 100}%` }} /><span className="ax" style={{ bottom: `${(100 / 240) * 100}%` }}>Normal</span>
-          {season.filter((s) => s.oni != null).map((s) => { const x = ((s.oni! + 2) / 5) * 100; return <i key={s.year} className={s.oni! >= 1.5 ? (s.year === 2016 ? 'on low' : 'on') : ''} style={{ left: `${x}%`, bottom: `${(s.pct / 240) * 100}%` }}>{s.oni! >= 1.5 && <b>{s.year}</b>}</i>; })}
-          {site.oni && <span className="here" style={{ left: `${Math.min(98, ((site.oni.value + 2) / 5) * 100)}%` }}>Now</span>}</div>
-        <p className="ends"><span>La Niña winters</span><span>Strong El Niño winters</span></p>
-        <p className="note">Each dot is a winter since 1981. Strong El Niños ran from {Math.min(...strong.map((s) => s.pct))}% to {Math.max(...strong.map((s) => s.pct))}% of normal snowpack.</p></div></section>
+        <div><h2>{site.oni && site.oni.value >= 1.5 ? 'Strong El Niño: big winter or bust' : 'Strong El Niño winters go both ways'}</h2>
+        <p className="lede">{site.oni && site.oni.value >= 1.5 ? `This is a ${site.oni.value >= 2 ? 'very strong' : 'strong'} El Niño winter. ` : ''}Here is how deep the snow got in past ones.</p>
+        <div className="pack past">{strong.map((s) => <div key={s.year}><span><b>{s.year - 1}–{String(s.year).slice(2)}</b></span><span className="track"><i style={{ width: `${Math.min(100, (s.pct / 220) * 100)}%` }} /><u style={{ left: `${(100 / 220) * 100}%` }} /></span><span className="val">{s.pct}%</span><span>{s.pct >= 150 ? 'Huge' : s.pct >= 110 ? 'Above normal' : s.pct >= 90 ? 'Normal' : s.pct >= 70 ? 'Below normal' : 'Very low'}</span></div>)}</div>
+        <p className="note">Peak snowpack, percent of normal. The mark is normal. Only {strong.length} winters since 1981, so treat it as a hint.</p></div></section>
 
       <section className="deep" id="accuracy"><div className="band"><h2>Our blend beat every single model in {wins} of {acc.scores.length} tests</h2>
         <p className="lede">Scored against six Tahoe mountain sensors.</p>

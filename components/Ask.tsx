@@ -3,7 +3,7 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import { useState } from 'react';
 import type { AssistantMessage } from '@/lib/agent';
-const STARTERS = ['Which day should I ski this week?', 'Is it a whiteout right now?', 'Which resort gets the most snow next?'];
+const STARTERS = ['Which day should I ski this week?', 'What are the roads like right now?', 'Which resort gets the most snow next?'];
 const DOING: Record<string, string> = { forecast: 'Reading the 14-day forecast', compare_places: 'Comparing the mountains', right_now: 'Checking live sensors', season_pattern: 'Checking the snowpack', model_accuracy: 'Checking model accuracy' };
 
 export default function Ask({ place, perDay }: { place: string; perDay: number }) {
@@ -15,10 +15,11 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
     <div className="ask">
       <h3>Ask about your trip</h3>
       <div className="log" aria-live="polite">
-        {messages.map((m) => {
+        {messages.map((m, i) => {
+          const live = busy && i === messages.length - 1;
           const said = m.parts.filter((p) => p.type === 'text').map((p) => p.text).join('').trim();
           const tool = m.parts.findLast((p) => p.type.startsWith('tool-'));
-          return <p key={m.id} className={m.role}>{said || (tool ? `${DOING[tool.type.slice(5)] ?? 'Looking that up'}` : 'Thinking')}</p>;
+          return <p key={m.id} className={m.role}>{said || (!live && m.role === 'assistant' ? 'No answer came back. Please try asking again.' : tool ? `${DOING[tool.type.slice(5)] ?? 'Looking that up'}` : 'Thinking')}</p>;
         })}
         {status === 'submitted' && messages.at(-1)?.role === 'user' && <p className="assistant">Thinking</p>}
         {error && <p className="assistant" role="alert">{error.message.length < 140 && !error.message.startsWith('{') ? error.message : 'The assistant is unavailable right now. The forecast on this page is still live.'}</p>}

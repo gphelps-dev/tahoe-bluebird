@@ -3,8 +3,8 @@ export type Level = 'closed' | 'chains' | 'slow' | 'clear';
 export type Notice = { level: Level; what: string; where: string; why: string };
 export type Road = { id: string; name: string; at: string; level: Level; notices: Notice[] };
 export const ROADS = [
-  { id: '80', name: 'I-80', over: 'Donner Summit' }, { id: '50', name: 'US-50', over: 'Echo Summit' }, { id: '89', name: 'CA-89', over: 'West Shore and Luther Pass' },
-  { id: '267', name: 'CA-267', over: 'Truckee to Kings Beach' }, { id: '28', name: 'CA-28', over: 'North Shore' }, { id: '88', name: 'CA-88', over: 'Carson Pass' },
+  { id: '80', name: 'I-80', over: 'Donner Summit' }, { id: '50', name: 'US-50', over: 'Echo Summit' }, { id: '89', name: 'Hwy\u00a089', over: 'West Shore and Luther Pass' },
+  { id: '267', name: 'Hwy\u00a0267', over: 'Truckee to Kings Beach' }, { id: '28', name: 'Hwy\u00a028', over: 'North Shore' }, { id: '88', name: 'Hwy\u00a088', over: 'Carson Pass' },
 ];
 /** The California highways people use to reach each place. An empty list means the route is on Nevada roads. */
 export const ROUTES: Record<string, string[]> = { northstar: ['80', '267'], palisades: ['80', '89'], 'sugar-bowl': ['80'], 'mt-rose': [], heavenly: ['50'], sierra: ['50'], kirkwood: ['88'], truckee: ['80', '89', '267'], 'tahoe-city': ['80', '89', '28'], 'south-lake': ['50', '89'], reno: ['80'] };
