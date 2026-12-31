@@ -142,7 +142,7 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
 
       <div className="band"><Caution /></div>
       <footer><div className="band"><p className="logo">Tahoe Bluebird</p>
-        <p>Free. No ads. No sign-up.</p><p className="note">Bluebird means dry, under 30% cloud and gusts under 30 mph.</p>
+        <p>Made by Gary Phelps. Free. No ads. No sign-up.</p><p className="note">Bluebird means dry, under 30% cloud and gusts under 30 mph.</p>
         <p className="note">Model data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) from ECMWF, NOAA, DWD and the Canadian Meteorological Centre. Warnings and stations from the National Weather Service. Snowpack from USDA NRCS. Forecast updated {clock(site.at)}.</p></div></footer>
     </>
   );
