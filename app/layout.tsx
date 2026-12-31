@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import { Overpass } from 'next/font/google';
 import './globals.css';
 const font = Overpass({ subsets: ['latin'], display: 'swap', variable: '--font' });
@@ -10,4 +11,4 @@ export const metadata: Metadata = {
   openGraph: { siteName: 'Tahoe Bluebird', type: 'website' }, twitter: { card: 'summary_large_image' },
 };
 export const viewport: Viewport = { themeColor: '#0a5ce0', colorScheme: 'light' };
-export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en" className={font.variable}><body>{children}</body></html>; }
+export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en" className={font.variable}><body>{children}<Analytics /></body></html>; }
