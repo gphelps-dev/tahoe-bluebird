@@ -6,6 +6,9 @@ import type { AssistantMessage } from '@/lib/agent';
 const STARTERS = ['Which day should I ski this week?', 'What are the roads like right now?', 'Which resort gets the most snow next?'];
 const DOING: Record<string, string> = { forecast: 'Reading the 14-day forecast', compare_places: 'Comparing the mountains', right_now: 'Checking live sensors', typical_conditions: 'Checking past years', season_pattern: 'Checking the snowpack', model_accuracy: 'Checking model accuracy' };
 
+/** A turning snowflake and three dots while the answer is on its way. */
+const Busy = ({ say }: { say: string }) => <span className="busy"><svg viewBox="-12 -12 24 24" aria-hidden="true">{[0, 60, 120, 180, 240, 300].map((a) => <path key={a} transform={`rotate(${a})`} d="M0 0V-10.5M0 -6L-3 -9M0 -6L3 -9" />)}</svg>{say}<span className="dots" aria-hidden="true"><i /><i /><i /></span></span>;
+
 export default function Ask({ place, perDay }: { place: string; perDay: number }) {
   const [text, setText] = useState('');
   const { messages, sendMessage, status, error, stop } = useChat<AssistantMessage>({ transport: new DefaultChatTransport({ api: '/api/chat', body: { place } }) });
@@ -29,9 +32,9 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
           const live = busy && i === messages.length - 1;
           const said = m.parts.filter((p) => p.type === 'text').map((p) => p.text).join('').trim();
           const tool = m.parts.findLast((p) => p.type.startsWith('tool-'));
-          return <p key={m.id} className={m.role}>{said || (!live && m.role === 'assistant' ? 'No answer came back. Please try asking again.' : tool ? `${DOING[tool.type.slice(5)] ?? 'Looking that up'}` : 'Thinking')}</p>;
+          return <p key={m.id} className={m.role}>{said || (!live && m.role === 'assistant' ? 'No answer came back. Please try asking again.' : <Busy say={tool ? DOING[tool.type.slice(5)] ?? 'Looking that up' : 'Thinking'} />)}</p>;
         })}
-        {status === 'submitted' && messages.at(-1)?.role === 'user' && <p className="assistant">Thinking</p>}
+        {status === 'submitted' && messages.at(-1)?.role === 'user' && <p className="assistant"><Busy say="Thinking" /></p>}
         {error && <p className="assistant" role="alert">{error.message.length < 140 && !error.message.startsWith('{') ? error.message : 'The assistant is unavailable right now. The forecast on this page is still live.'}</p>}
       </div>
       {!messages.length && <div className="starters">{STARTERS.map((s) => <button key={s} onClick={() => ask(s)}>{s}</button>)}</div>}

@@ -130,3 +130,9 @@ body{font-size:16px}.band{padding:38px 20px}h2{font-size:26px}.lede{font-size:17
 .whencal{padding:14px 10px}.trip .seg{width:100%}.trip .seg button{padding:11px 8px 9px}.via div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.leg{padding:16px 18px}
 }
 @media(max-width:359px){.bar .logo{font-size:17px}.bar .drive,.bar .stuck{font-size:14px;padding-left:10px;padding-right:10px}}
+
+.busy{display:inline-flex;align-items:center;gap:10px;font-weight:600}.busy svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--blue);stroke-width:2.2;stroke-linecap:round;animation:flake 2.6s cubic-bezier(.6,0,.4,1) infinite}
+.dots{display:inline-flex;gap:4px;margin-left:-4px;padding-top:6px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--blue);animation:dot 1.2s ease-in-out infinite}.dots i:nth-child(2){animation-delay:.16s}.dots i:nth-child(3){animation-delay:.32s}
+@keyframes flake{0%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(.78)}100%{transform:rotate(180deg) scale(1)}}
+@keyframes dot{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-5px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.busy svg,.dots i{animation:none}.dots i{opacity:.7}}
