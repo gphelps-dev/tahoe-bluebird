@@ -4,7 +4,10 @@ import Drive, { type Sky } from '@/components/Drive';
 import Fresh from '@/components/Fresh';
 import Help from '@/components/Help';
 import { getDrive } from '@/lib/data';
+import type { Typical } from '@/lib/calendar';
 import { PLACES } from '@/lib/places';
+import typical from '@/lib/typical.json';
+import type { Pass } from '@/lib/trip';
 import { DRIVES, fresh } from '@/lib/roads';
 export const revalidate = 600;
 export const maxDuration = 60;
@@ -13,6 +16,8 @@ export default async function Page() {
   const site = await getDrive(), now = Date.now();
   const roads = ['80', '50', '89', '267', '28', '88', '580', '205', '5'].map((id) => fresh(site.roads, id, now));
   const skies: Record<string, Sky> = Object.fromEntries(DRIVES.map((d) => { const day = site.hourly?.[PLACES.findIndex((p) => p.id === d.at)]?.slice(0, 8); return [d.at, day?.length ? { snow: day.reduce((a, b) => a + b.snow, 0), gust: Math.max(...day.map((b) => b.gust)) } : null]; }));
-  return <main><Fresh at={now} /><Drive roads={roads} skies={skies} header={<div className="bar"><Link className="logo" href="/">Tahoe Bluebird</Link><Link className="drive" href="/driving" aria-current="page">Driving</Link><a className="stuck" href="#stuck">Stuck?</a></div>} />
+  const today = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  const passes: Record<string, Pass> = Object.fromEntries(DRIVES.map((d) => [d.at, { days: (site.places?.find((p) => p.id === d.at)?.days ?? []).map(({ date, snow, pSnow1, pSnow6, gust, low }) => ({ date, snow, pSnow1, pSnow6, gust, low })), usual: (typical as unknown as Record<string, Typical[] | undefined>)[d.at] ?? null }]));
+  return <main><Fresh at={now} /><Drive roads={roads} skies={skies} passes={passes} today={today} header={<div className="bar"><Link className="logo" href="/">Tahoe Bluebird</Link><Link className="drive" href="/driving" aria-current="page">Driving</Link><a className="stuck" href="#stuck">Stuck?</a></div>} />
     <section className="band" style={{ paddingTop: 0 }}><Help /><p className="note"><Link href="/">Back to the snow forecast</Link></p></section></main>;
 }

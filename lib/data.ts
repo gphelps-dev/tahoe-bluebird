@@ -41,4 +41,4 @@ export async function getSite() {
 }
 export type Site = Awaited<ReturnType<typeof getSite>>;
 /** The Driving page needs only roads and the next 48 hours, so it works even when the snow forecast is down. */
-export const getDrive = async () => { const [rd, h] = await Promise.all([soft(roads(), 'roads'), soft(hourly(), 'hourly')]); return { roads: rd, hourly: h as Block[][] | null }; };
+export const getDrive = async () => { const [rd, h, f] = await Promise.all([soft(roads(), 'roads'), soft(hourly(), 'hourly'), soft(getForecasts(), 'forecast')]); return { roads: rd, hourly: h as Block[][] | null, places: f?.places ?? null }; };
