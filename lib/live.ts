@@ -1,9 +1,10 @@
 import map from './map.json' with { type: 'json' };
+import type { Direction, Restriction, RoadRestrictions } from './roads.ts';
 /** Live road events for the map: CHP incidents, Caltrans closures and chain controls. */
 export type Pt = [number, number];
 export type Kind = 'closed' | 'crash' | 'hazard' | 'lane';
-export type Event = { id: string; kind: Kind; title: string; where: string; road: string; at: string | null; p: Pt; path?: Pt[] };
-export type Feed = { at: number; events: Event[]; chains: Pt[]; roads: Record<string, 'closed' | 'chains'>; missing: string[] };
+export type Event = { id: string; kind: Kind; title: string; where: string; road: string; at: string | null; p: Pt; path?: Pt[]; dir?: Direction };
+export type Feed = { at: number; events: Event[]; chains: Pt[]; roads: Record<string, Restriction['level']>; restrictions: RoadRestrictions; missing: string[] };
 export const W = map.w, H = map.h, LAKE = map.lake as Pt[], ROADS = map.roads as unknown as Record<string, Pt[]>;
 export const at = (lat: number, lon: number): Pt => [Math.round((lon + 121.15) * 543.9 * 10) / 10, Math.round((39.56 - lat) * 700 * 10) / 10];
 const inside = ([x, y]: Pt) => x >= 0 && y >= 0 && x <= W && y <= H;
@@ -55,6 +56,24 @@ export function parseChp(xml: string): Event[] {
 }
 type J = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const num = (r: string) => String(r).replace(/\D/g, '');
+function direction(s: string): Direction | undefined {
+  const d = s.toLowerCase().trim();
+  if (d === 'east' || d === 'e') return 'east';
+  if (d === 'west' || d === 'w') return 'west';
+  if (d === 'north' || d === 'n') return 'north';
+  if (d === 'south' || d === 's') return 'south';
+}
+const bound = (dir?: Direction) => dir ? `, ${dir}bound` : '';
+function addRestriction(restrictions: RoadRestrictions, road: string, level: Restriction['level'], dir?: Direction) {
+  const list = restrictions[road] ??= [], i = list.findIndex((n) => n.dir === dir);
+  if (i === -1) list.push({ level, dir });
+  else if (level === 'closed') list[i] = { level, dir };
+}
+export function combineRestrictions(closures: Event[], signs: RoadRestrictions = {}): RoadRestrictions {
+  const restrictions = Object.fromEntries(Object.entries(signs).map(([road, list]) => [road, [...list]]));
+  for (const e of closures) if (e.kind === 'closed') addRestriction(restrictions, e.road, 'closed', e.dir);
+  return restrictions;
+}
 /** When a Caltrans file was last written, from its newest record. */
 export const stamp = (data: J[], key: string) => Math.max(0, ...data.map((x) => pacific(x[key].recordTimestamp.recordDate, x[key].recordTimestamp.recordTime)).filter((n) => !Number.isNaN(n)));
 /** Closures and lane closures that have started and not ended. */
@@ -63,34 +82,35 @@ export function parseLcs(data: J[]): Event[] {
     if (c.code1097.isCode1097 !== 'true' || c.code1098.isCode1098 === 'true' || c.code1022.isCode1022 === 'true' || /ramp|rest area|connector|surface|shoulder/i.test(c.facility)) return [];
     const road = num(l.begin.beginRoute), a = at(+l.begin.beginLatitude, +l.begin.beginLongitude), b = at(+l.end.endLatitude, +l.end.endLongitude), full = /full/i.test(c.typeOfClosure);
     if (!lines(road).length || !inside(a) || (!full && /^\s*\w*shoulder\w*\s*$/i.test(c.lanesClosed))) return [];
-    const path = inside(b) ? stretch(road, a, b) : null, from = l.begin.beginLocationName, to = l.end.endLocationName, why = c.typeOfWork ? `, ${String(c.typeOfWork).toLowerCase()}` : '', one = l.travelFlowDirection.includes('/') || !/^(East|West|North|South)$/.test(l.travelFlowDirection) ? '' : `, ${l.travelFlowDirection.toLowerCase()}bound`;
+    const path = inside(b) ? stretch(road, a, b) : null, from = l.begin.beginLocationName, to = l.end.endLocationName, why = c.typeOfWork ? `, ${String(c.typeOfWork).toLowerCase()}` : '', dir = direction(String(l.travelFlowDirection));
     if (!path && nearest(a).d > 8) return [];
-    return [{ id: index, kind: full ? 'closed' : 'lane', title: full ? `${roadName(road)} closed` : `${roadName(road)} lane closed`, where: `${from}${to && to !== from && path ? ` to ${to}` : ''}${one}${why}`, road, at: c.code1097.code1097Timestamp.code1097Epoch ? new Date(+c.code1097.code1097Timestamp.code1097Epoch * 1000).toISOString() : null, p: path ? mid(path) : a, ...(path && { path }) }];
+    return [{ id: index, kind: full ? 'closed' : 'lane', title: full ? `${roadName(road)} closed` : `${roadName(road)} lane closed`, where: `${from}${to && to !== from && path ? ` to ${to}` : ''}${bound(dir)}${why}`, road, dir, at: c.code1097.code1097Timestamp.code1097Epoch ? new Date(+c.code1097.code1097Timestamp.code1097Epoch * 1000).toISOString() : null, p: path ? mid(path) : a, ...(path && { path }) }];
   });
 }
 const tidy = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/'S\b/, "'s").replace(/\bWo\b/, 'west of').replace(/\bOf\b/g, 'of').replace(/\bMiles\b/, 'miles') : s);
 /** "Caples Lake - Carson Pass" to "Red Lake Creek - Carson Pass" reads better with the shared part once. */
 const span = (a: string, b: string) => { const [x, s] = a.split(' - '), [y, t] = b.split(' - '); return s && s === t ? `${x} to ${y} (${s})` : `${a} to ${b}`; };
 /** Chain control signs: which are on, and which say the road is closed or traffic is held. */
-export function parseCc(data: J[]): { events: Event[]; chains: Pt[]; roads: Record<string, 'closed' | 'chains'> } {
-  const signs = data.flatMap(({ cc: c }: J) => { const p = at(+c.location.latitude, +c.location.longitude), s = c.statusData; return !inside(p) ? [] : [{ p, road: num(c.location.route), dir: c.location.direction as string, name: tidy(c.location.locationName), code: String(s.status), at: pacific(s.statusTimestamp.statusDate, s.statusTimestamp.statusTime), id: c.index as string }]; });
-  const roads: Record<string, 'closed' | 'chains'> = {}, chains: Pt[] = [], events: Event[] = [];
-  for (const s of signs.filter((x) => /^R-?[123]$/.test(x.code))) { if (nearest(s.p).d < 8) { chains.push(s.p); roads[s.road] ??= 'chains'; } }
+export function parseCc(data: J[]): { events: Event[]; chains: Pt[]; restrictions: RoadRestrictions } {
+  const signs = data.flatMap(({ cc: c }: J) => { const p = at(+c.location.latitude, +c.location.longitude), s = c.statusData; return !inside(p) ? [] : [{ p, road: num(c.location.route), dir: direction(String(c.location.direction)), name: tidy(c.location.locationName), code: String(s.status), at: pacific(s.statusTimestamp.statusDate, s.statusTimestamp.statusTime), id: c.index as string }]; });
+  const restrictions: RoadRestrictions = {}, chains: Pt[] = [], events: Event[] = [];
+  const note = (s: (typeof signs)[number], level: Restriction['level']) => addRestriction(restrictions, s.road, level, s.dir);
+  for (const s of signs.filter((x) => /^R-?[123]$/.test(x.code))) { if (nearest(s.p).d < 8) { chains.push(s.p); note(s, 'chains'); } }
   const shut = signs.filter((x) => /closed|^RC$/i.test(x.code)), when = (n: number) => (Number.isNaN(n) ? null : new Date(n).toISOString());
-  const point = (s: (typeof signs)[number], title: string) => events.push({ id: s.id + s.code, kind: 'closed', title, where: `${s.name}, ${s.dir.toLowerCase()}bound`, road: s.road, at: when(s.at), p: s.p });
+  const point = (s: (typeof signs)[number], title: string) => events.push({ id: s.id + s.code, kind: 'closed', title, where: s.name + bound(s.dir), road: s.road, dir: s.dir, at: when(s.at), p: s.p });
   for (const road of new Set(shut.map((s) => s.road))) {
-    if (shut.some((s) => s.road === road && nearest(s.p).d < 8)) roads[road] = 'closed'; // Monitor Pass is Hwy 89 too, but closes every winter
+    for (const s of shut) if (s.road === road && nearest(s.p).d < 8) note(s, 'closed'); // Monitor Pass is Hwy 89 too, but closes every winter
     // A sign closing the road ahead opens a stretch, and the next one facing back ends it, like brackets.
     const l = lines(road).find((x) => shut.some((s) => s.road === road && snap(x, s.p).d < 8)), mine = shut.filter((s) => s.road === road);
-    const on = l ? mine.filter((s) => snap(l, s.p).d < 8).map((s) => ({ s, i: snap(l, s.p).i, open: (/east/i.test(s.dir) && l.at(-1)![0] > l[0][0]) || (/south/i.test(s.dir) && l.at(-1)![1] > l[0][1]) })).sort((a, b) => a.i - b.i || +a.open - +b.open) : [];
+    const on = l ? mine.filter((s) => s.dir && snap(l, s.p).d < 8).map((s) => ({ s, i: snap(l, s.p).i, open: (s.dir === 'east' && l.at(-1)![0] > l[0][0]) || (s.dir === 'south' && l.at(-1)![1] > l[0][1]) })).sort((a, b) => a.i - b.i || +a.open - +b.open) : [];
     const stack: typeof on = [], spans: [(typeof on)[number], (typeof on)[number], Pt[]][] = [];
     for (const x of on) { if (x.open) stack.push(x); else { const o = stack.pop(), path = o && stretch(road, o.s.p, x.s.p); if (o && path && len(path) < 200) spans.push([o, x, path]); else { if (o) point(o.s, `${roadName(road)} closed`); point(x.s, `${roadName(road)} closed`); } } }
     for (const x of stack) point(x.s, `${roadName(road)} closed`);
     for (const [a, b, path] of spans.filter(([a, b]) => !spans.some(([c, d]) => c !== a && c.i <= a.i && d.i >= b.i))) events.push({ id: a.s.id + b.s.id, kind: 'closed', title: `${roadName(road)} closed`, where: span(a.s.name, b.s.name), road, at: when(Math.max(a.s.at, b.s.at)), p: mid(path), path });
     for (const s of mine.filter((s) => !on.some((o) => o.s === s))) if (road === '40' || nearest(s.p).d < 8) point(s, `${roadName(road)} closed`);
   }
-  for (const s of signs.filter((x) => x.code === 'HT')) { roads[s.road] = 'closed'; point(s, `${roadName(s.road)} traffic held`); }
-  return { events, chains, roads };
+  for (const s of signs.filter((x) => x.code === 'HT')) { note(s, 'closed'); point(s, `${roadName(s.road)} traffic held`); }
+  return { events, chains, restrictions };
 }
 /** One list, worst first. The same closure from two sources is shown once. */
 export function merge(lcs: Event[], cc: Event[], chp: Event[]): Event[] {

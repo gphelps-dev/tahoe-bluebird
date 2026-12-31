@@ -1,6 +1,9 @@
 // Caltrans' official road report, one page per highway. Nevada publishes its feed only to registered developers.
 export type Level = 'closed' | 'chains' | 'slow' | 'clear';
-export type Notice = { level: Level; what: string; where: string; why: string; dir?: 'east' | 'west' | 'north' | 'south' };
+export type Direction = 'east' | 'west' | 'north' | 'south';
+export type Notice = { level: Level; what: string; where: string; why: string; dir?: Direction };
+export type Restriction = { level: 'closed' | 'chains'; dir?: Direction };
+export type RoadRestrictions = Record<string, Restriction[]>;
 export type Road = { id: string; name: string; at: string; level: Level; notices: Notice[]; low?: Notice[] }; // low: the Bay and valley end of the road
 export const ROADS = [
   { id: '80', name: 'I-80', over: 'Donner Summit' }, { id: '50', name: 'US-50', over: 'Echo Summit' }, { id: '89', name: 'Hwy\u00a089', over: 'West Shore and Luther Pass' },
@@ -21,9 +24,17 @@ export const DRIVES: Drive[] = [
   { id: '28', name: 'Hwy\u00a028', over: 'North Shore', bay: [], at: 'tahoe-city', near: 'Tahoe City', last: true },
 ];
 export type Way = 'tahoe' | 'bay';
-const AGAINST: Record<string, Record<Way, Notice['dir']>> = { '5': { tahoe: 'south', bay: 'north' } };
+const AGAINST: Record<string, Record<Way, Direction>> = { '5': { tahoe: 'south', bay: 'north' }, '267': { tahoe: 'north', bay: 'south' } };
 /** Notices for one direction. Only a notice Caltrans marks for the other direction is left out. */
-export const facing = (id: string, list: Notice[], way: Way) => list.filter((n) => !n.dir || !['80', '50', '88', '580', '205', '5'].includes(id) || n.dir !== (AGAINST[id] ?? { tahoe: 'west', bay: 'east' })[way]);
+export function facing<T extends Pick<Notice, 'dir'>>(id: string, list: T[], way: Way): T[] {
+  const against = AGAINST[id]?.[way] ?? (['80', '50', '88', '580', '205'].includes(id) ? (way === 'tahoe' ? 'west' : 'east') : undefined);
+  return against ? list.filter((n) => n.dir !== against) : list;
+}
+export function restrictionLevel(restrictions: RoadRestrictions | undefined, id: string, way?: Way): Restriction['level'] | undefined {
+  const list = restrictions?.[id] ?? [], relevant = way ? facing(id, list, way) : list;
+  return relevant.some((n) => n.level === 'closed') ? 'closed' : relevant.length ? 'chains' : undefined;
+}
+export const restrictionText = (level: Restriction['level']) => level === 'closed' ? 'closure reported' : 'chain controls reported';
 export const placeOf = (n: Notice) => (n.dir ? `${n.dir[0].toUpperCase()}${n.dir.slice(1)}bound, ${n.where[0].toLowerCase() === 'a' && /^at /i.test(n.where) ? 'at' + n.where.slice(2) : n.where}` : n.where);
 /** The California highways people use to reach each place. An empty list means the route is on Nevada roads. */
 export const ROUTES: Record<string, string[]> = { northstar: ['80', '267'], palisades: ['80', '89'], 'sugar-bowl': ['80'], 'mt-rose': [], heavenly: ['50'], sierra: ['50'], kirkwood: ['88'], 'donner-pass': ['80'], truckee: ['80', '89', '267'], 'tahoe-city': ['80', '89', '28'], 'south-lake': ['50', '89'], reno: ['80'] };
@@ -90,14 +101,21 @@ export const fetchRoads = async () => (await Promise.allSettled(ALL.map(fetchRoa
 export const fresh = (all: (Road | null)[] | null, id: string, now: number): Road | null => { const r = all?.find((y) => y?.id === id) ?? null; return r && now - Date.parse(r.at) < 90 * 6e4 ? r : null; };
 /** A closure at the valley end still stops the drive, so it counts here too. */
 const whole = (r: Road | null): Road | null => { const shut = r?.low?.filter((n) => n.level === 'closed') ?? []; return r && shut.length ? { ...r, level: 'closed', notices: [...r.notices.filter((n) => n.level === 'closed'), ...shut, ...r.notices.filter((n) => n.level !== 'closed')] } : r; };
-export const current = (all: (Road | null)[] | null, now: number) => ROADS.map((x) => ({ ...x, road: whole(fresh(all, x.id, now)) }));
+export const current = (all: (Road | null)[] | null, now: number, restrictions?: RoadRestrictions) => ROADS.map((x) => {
+  const road = whole(fresh(all, x.id, now)), level = restrictionLevel(restrictions, x.id);
+  const live = level && (!road || rank.indexOf(level) < rank.indexOf(road.level)) ? level : undefined;
+  return { ...x, road, live, level: live ?? road?.level };
+});
 export const bayName = (id: string) => [...ROADS, ...BAY].find((x) => x.id === id)!.name;
 /** One line for the top of the page. */
-export function roadSummary(place: string, all: (Road | null)[] | null, now: number): string {
-  const mine = current(all, now).filter((x) => ROUTES[place]?.includes(x.id)); if (!mine.length) return 'Check Nevada roads';
-  const names = (l: Level) => mine.filter((x) => x.road?.level === l).map((x) => x.name), list = (a: string[]) => a.length > 2 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a.join(' and ');
+export function roadSummary(place: string, all: (Road | null)[] | null, now: number, restrictions?: RoadRestrictions): string {
+  const mine = current(all, now, restrictions).filter((x) => ROUTES[place]?.includes(x.id)); if (!mine.length) return 'Check Nevada roads';
+  const names = (l: Level) => mine.filter((x) => x.level === l).map((x) => x.name), list = (a: string[]) => a.length > 2 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a.join(' and ');
   const parts = [names('closed').length && `Closure on ${list(names('closed'))}`, names('chains').length && `chain controls on ${list(names('chains'))}`, names('slow').length && `advisory on ${list(names('slow'))}`].filter(Boolean) as string[];
-  const missing = mine.filter((x) => !x.road).map((x) => x.name); if (missing.length) parts.push(`no report for ${list(missing)}`);
+  const missing = mine.filter((x) => !x.level).map((x) => x.name); if (missing.length) parts.push(`no report for ${list(missing)}`);
   const s = parts.join(', ') || `No restrictions reported on ${list(mine.map((x) => x.name))}`; return s[0].toUpperCase() + s.slice(1);
 }
-export const roadsText = (all: (Road | null)[] | null, now: number) => `${current(all, now).map((x) => `${x.name}: ${!x.road ? 'report unavailable' : x.road.notices.map((n) => `${n.what}, ${placeOf(n)}${n.why ? ' ' + n.why : ''}`).join('; ') || 'no restrictions reported'}`).join('\n')}\nBay and valley end of the drive: ${['80', '50', '580', '205', '5'].map((id) => { const r = fresh(all, id, now); return `${bayName(id)} ${!r ? 'report unavailable' : (r.low ?? []).map((n) => `${n.what}, ${placeOf(n)}`).join('; ') || 'no restrictions reported'}`; }).join(' | ')}\nNevada roads (Mt. Rose Highway NV-431, US-50 east shore, I-80 in Nevada, NV-207): not covered here, see nvroads.com`;
+export const roadsText = (all: (Road | null)[] | null, now: number, restrictions?: RoadRestrictions) => `${current(all, now, restrictions).map((x) => {
+  const detail = x.road ? x.road.notices.map((n) => `${n.what}, ${placeOf(n)}${n.why ? ' ' + n.why : ''}`).join('; ') : x.live ? 'detailed report unavailable' : 'report unavailable';
+  return `${x.name}: ${[x.live && `live Caltrans: ${restrictionText(x.live)}`, detail].filter(Boolean).join('; ') || 'no restrictions reported'}`;
+}).join('\n')}\nBay and valley end of the drive: ${['80', '50', '580', '205', '5'].map((id) => { const r = fresh(all, id, now); return `${bayName(id)} ${!r ? 'report unavailable' : (r.low ?? []).map((n) => `${n.what}, ${placeOf(n)}`).join('; ') || 'no restrictions reported'}`; }).join(' | ')}\nNevada roads (Mt. Rose Highway NV-431, US-50 east shore, I-80 in Nevada, NV-207): not covered here, see nvroads.com`;

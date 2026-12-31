@@ -18,7 +18,7 @@ ${PLACES.map((p, i) => `- [${p.name}](${SITE}${pathFor(p.id)}): ${inches(site.pl
 
 ## Roads
 All routes between the Bay Area and Tahoe: ${SITE}/driving
-${roadsText(site.roads, now).split('\n').map((l) => `- ${l}`).join('\n')}
+${roadsText(site.roads, now, site.liveRoads).split('\n').map((l) => `- ${l}`).join('\n')}
 
 ## Common questions
 ${answers(site, HOME, now).map((x) => `### ${x.q}\n${x.a}`).join('\n\n')}

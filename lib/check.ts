@@ -26,6 +26,6 @@ export function checkReports(o: { ground: Ground[]; alerts: Alert[] | null; bloc
     out.push({ who: n.source, says: n.title, sensors: saw, url: n.url, result: c === 'severe' ? severe : blind ? 'conflict' : vis && vis.visMi! >= 3 ? 'match' : 'unknown' });
     if (out.length >= 6) break;
   }
-  if (o.news?.length && !out.some((x) => x.url)) out.push({ who: 'Local news', says: 'No headline claims a blizzard or whiteout now', sensors: saw, result: blind ? 'conflict' : 'none' });
+  if (o.news?.length && !out.some((x) => x.url)) out.push({ who: 'Local news', says: 'No headline claims a blizzard or whiteout now', sensors: saw, result: 'none' });
   return out;
 }

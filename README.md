@@ -9,6 +9,8 @@ Lake Tahoe and Reno forecasts from four model families, weighted by how accurate
 
 Forecast and driving pages render dynamically so live-source fallbacks cannot fail static regeneration and leave an old page on screen. `lib/data.ts` still caches individual sources, and the hourly job still updates the stored forecast. Automatic page refresh and Update now read the latest available data; they do not force a new forecast or AI briefing.
 
+The forecast must start on the current Pacific date and have weather data for every place and day. If a refresh fails, the site can keep the last valid forecast for today. Road summaries can show closures and chain controls from live Caltrans feeds even when the detailed road reports are unavailable; a missing report is not an all-clear.
+
 ```bash
 npm install
 vercel env pull   # data store and AI access

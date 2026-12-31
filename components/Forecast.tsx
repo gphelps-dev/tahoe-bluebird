@@ -6,7 +6,7 @@ import { checkReports } from '@/lib/check';
 import { MODELS, fmtVis, localTo, nextBluebird, whiteout } from '@/lib/engine';
 import { clock, inches, longDay, midDay, pct, sky, weekday } from '@/lib/format';
 import { QUESTIONS_PER_DAY } from '@/lib/limit';
-import { ROUTES, current, placeOf, roadSummary } from '@/lib/roads';
+import { ROUTES, current, placeOf, restrictionText, roadSummary } from '@/lib/roads';
 import { nextSnow } from '@/lib/official';
 import { PLACES, pathFor } from '@/lib/places';
 import typical from '@/lib/typical.json';
@@ -34,15 +34,16 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
   const grad = days.map((d, i) => `${sky(d)} ${((i + 0.5) / days.length) * 100}%`).join(',');
   const fresh = site.ground.filter((g) => Date.now() - Date.parse(g.time) < 3 * 3600e3);
   const checks = checkReports({ ground: site.ground, alerts: site.alerts, block: site.hourly?.[k]?.[0], place: where, news: site.news, now: Date.now() }), clash = checks.filter((c) => c.result === 'conflict').length;
-  const roads = current(site.roads, Date.now()), route = ROUTES[id] ?? [], mine = roads.filter((r) => route.includes(r.id)), others = roads.filter((r) => !route.includes(r.id)), asOf = roads.find((r) => r.road)?.road?.at;
-  const shut = others.filter((r) => r.road?.level === 'closed').length, nevada = ['mt-rose', 'heavenly', 'south-lake', 'reno'].includes(id);
+  const now = Date.now(), roads = current(site.roads, now, site.liveRoads), route = ROUTES[id] ?? [], mine = roads.filter((r) => route.includes(r.id)), others = roads.filter((r) => !route.includes(r.id)), asOf = roads.find((r) => r.road)?.road?.at;
+  const shut = others.filter((r) => r.level === 'closed').length, nevada = ['mt-rose', 'heavenly', 'south-lake', 'reno'].includes(id);
   const roadRow = (r: (typeof roads)[number]) => <li key={r.id}>
     <span className="road"><b>{r.name}</b>{r.over}</span>
-    <div>{!r.road ? <p>No current report. Check QuickMap.</p> : !r.road.notices.length ? <p>No restrictions reported.</p>
+    <div>{r.live && <p><b className={r.live}>Live Caltrans: {restrictionText(r.live)}.</b> <span><Link href="/driving">See the map</Link>.</span></p>}
+      {!r.road ? <p>{r.live ? 'No detailed report.' : 'No current report.'} Check QuickMap.</p> : !r.road.notices.length ? !r.live && <p>No restrictions reported.</p>
       : r.road.notices.map((n) => <p key={n.what + n.where}><b className={n.level}>{n.what}</b><span>{placeOf(n)}{n.why && `, ${n.why}`}</span></p>)}</div></li>;
   const nevadaRow = <li key="nv"><span className="road"><b>Nevada roads</b>Mt. Rose Highway, east shore, Reno</span><div><p>No live feed yet. <a href="https://www.nvroads.com/">Check nvroads.com</a></p></div></li>;
   const usual = (typical as unknown as Record<string, Typical[] | undefined>)[id];
-  const qa = answers(all, id, Date.now());
+  const qa = answers(all, id, now);
   const nws = site.official?.[id], ours = (n: number) => site.hourly?.[k]?.slice(0, n).reduce((a, b) => a + b.snow, 0) ?? null;
   const hourly = site.hourly?.[k], hMax = Math.max(1, ...(hourly ?? []).map((b) => b.snow + b.rain * 10));
   const acc = site.accuracy, wins = acc.scores.filter((s) => s.blend < Math.min(...Object.values(s.models))).length;
@@ -64,7 +65,7 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
           <div><h1>{f.snow3.hi >= 1 ? <><strong style={{ ['--em' as string]: `${Math.round(f.snow3.lo)}${Math.round(f.snow3.hi)}`.length * 0.6 + 1.3 }}>{Math.round(f.snow3.lo)}<s>–</s>{Math.round(f.snow3.hi)}<abbr title="inches">″</abbr></strong> of snow {where}, today through {longDay(days[2].date).split(',')[0]}</>
             : <><strong style={{ ['--em' as string]: 2.6 }}>{pct(next.day.pBluebird)}</strong> bluebird odds {where} on {longDay(next.day.date)}</>}</h1></div>
           <div className="quick">
-            <a href="#roads" className="wide"><span>Driving</span><b>{roadSummary(id, site.roads, Date.now())}</b></a>
+            <a href="#roads" className="wide"><span>Driving</span><b>{roadSummary(id, site.roads, now, site.liveRoads)}</b></a>
             <a href="#now"><span>Whiteout?{clash > 0 && ' Reports conflict.'}</span><b>{v.title}</b></a>
             <a href="#day"><span>{next.likely ? 'Next bluebird day' : 'Best bluebird odds'}</span><b>{midDay(next.day.date)}, {pct(next.day.pBluebird)}</b></a>
           </div>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { current, DRIVES, facing, parseRoad, placeOf, reportTime, roadSummary, ROUTES, type Road } from './roads.ts';
+import { current, DRIVES, facing, parseRoad, placeOf, reportTime, roadSummary, roadsText, ROUTES, type Road, type RoadRestrictions } from './roads.ts';
 import { PLACES } from './places.ts';
 const page = (h: string, ...ps: string[]) => `<p><em>This highway information is the latest reported as of Wednesday, December 30th, 2026 at 09:29 PM.</em></p><h3>${h}</h3>${ps.map((p) => `<p>\n${p}\n</p>`).join('')}<hr />`;
 const R2 = 'Chains are required on all vehicles except 4-wheel-drive vehicles with snow \ntires on all 4 wheels from ', now = Date.parse('2026-12-31T05:35:00Z');
@@ -31,6 +31,13 @@ test('a missing, unreadable or old report is never shown as clear', () => {
 test('report times are Pacific, summer and winter', () => {
   assert.equal(reportTime('as of Wednesday, December 30th, 2026 at 09:29 PM'), '2026-12-31T05:29:00.000Z');
   assert.equal(reportTime('as of Thursday, July 1st, 2027 at 12:05 AM'), '2027-07-01T07:05:00.000Z');
+});
+test('live restrictions appear without detailed reports and override an older clear report', () => {
+  const restrictions: RoadRestrictions = { '80': [{ level: 'closed', dir: 'west' }] };
+  const clear = parseRoad(page('I 80', 'No traffic restrictions are reported for this area.'), '80', 'I-80')!;
+  assert.equal(roadSummary('northstar', null, now, restrictions), 'Closure on I-80, no report for Hwy\u00a0267');
+  assert.equal(roadSummary('donner-pass', [clear], now, restrictions), 'Closure on I-80');
+  assert.match(roadsText(null, now, restrictions), /I-80: live Caltrans: closure reported; detailed report unavailable/);
 });
 test('every place has a route', () => { for (const p of PLACES) assert.ok(ROUTES[p.id], p.id); });
 test('slashes inside place names survive, and high wind is shown, not hidden', () => {

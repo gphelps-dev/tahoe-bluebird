@@ -38,6 +38,8 @@ test('feeds are read as plain text with safe links', () => {
   assert.deepEqual(r.map((x) => x.title), ['Snow & wind at Tahoe’s crest']);
   assert.equal(parseFeed(item('Storm hits Modesto', 'https://a.test/1'), 'P', true).length, 0);
 });
-test('silence from the news is not counted as agreement', () => {
-  assert.equal(run({ news: [h('Three fireworks shows at Stateline')] })[0].result, 'none');
+test('silence from the news is neither agreement nor a conflict, even during a whiteout', () => {
+  for (const ground of [[g(10, 10)], [g(0.1, 40)]]) {
+    assert.equal(run({ ground, news: [h('Three fireworks shows at Stateline')] }).find((x) => x.who === 'Local news')?.result, 'none');
+  }
 });

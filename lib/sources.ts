@@ -16,6 +16,7 @@ async function json<T>(url: string, init: Init, tries = 2): Promise<T> {
 type Rec = Record<string, (number | null)[]>;
 const ENS: Record<string, ModelId> = { ncep_gefs_seamless: 'gfs', ecmwf_ifs025_ensemble: 'ecmwf', icon_seamless_eps: 'icon', gem_global_ensemble: 'gem' };
 export type Ensemble = { dates: string[]; members: Member[] };
+export const FORECAST_DAYS = 14;
 
 export function parseEnsemble(daily: Rec & { time: unknown }): Ensemble {
   const dates = daily.time as unknown as string[];
@@ -41,7 +42,7 @@ export function parseEnsemble(daily: Rec & { time: unknown }): Ensemble {
 export async function fetchEnsembles(): Promise<Ensemble[]> {
   const halves = [PLACES.slice(0, 5), PLACES.slice(5)];
   const out = await Promise.all(halves.map((ps) => json<{ daily: Rec & { time: unknown } }[]>(
-    `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${ps.map((p) => p.lat)}&longitude=${ps.map((p) => p.lon)}&elevation=${ps.map((p) => Math.round(p.ft * 0.3048))}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_gusts_10m_max,cloud_cover_mean&models=gfs_seamless,ecmwf_ifs025,icon_seamless,gem_global&forecast_days=14&timezone=${TZ}`,
+    `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${ps.map((p) => p.lat)}&longitude=${ps.map((p) => p.lon)}&elevation=${ps.map((p) => Math.round(p.ft * 0.3048))}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_gusts_10m_max,cloud_cover_mean&models=gfs_seamless,ecmwf_ifs025,icon_seamless,gem_global&forecast_days=${FORECAST_DAYS}&timezone=${TZ}`,
     { cache: 'no-store' })));
   return out.flat().map((x) => parseEnsemble(x.daily));
 }
