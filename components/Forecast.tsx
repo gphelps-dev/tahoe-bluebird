@@ -16,6 +16,7 @@ import AskLink from './AskLink';
 import Calendar from './Calendar';
 import Caution from './Caution';
 import Help from './Help';
+import Calls from './Calls';
 import Places from './Places';
 import Ridge from './Ridge';
 import Skies from './Skies';
@@ -91,7 +92,7 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
         <ul className="roads">{mine.map(roadRow)}{(nevada || !mine.length) && nevadaRow}</ul>
         <details><summary>Other Tahoe roads{shut > 0 && `, ${shut} with closures`}</summary><ul className="roads">{others.map(roadRow)}{!nevada && nevadaRow}</ul></details>
         <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}No restrictions reported does not mean safe. Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> right before you leave. <Link href="/driving">Plan the whole drive</Link>.</p>
-        <Help /></section>
+        <Calls id={id} /><Help /></section>
 
       <section className="deep" id="outlook"><div className={briefing ? 'band two' : 'band'}>
         <div className="brief">
