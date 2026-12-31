@@ -1,0 +1,3 @@
+{"$schema":"https://openapi.vercel.sh/vercel.json","framework":"nextjs",
+"functions":{"app/api/refresh/route.ts":{"maxDuration":300,"experimentalTriggers":[{"type":"schedule/v1beta"}]}},
+"schedules":{"forecaster":{"schedule":"10 * * * *","timezone":"America/Los_Angeles","function":"api/refresh"}}}
