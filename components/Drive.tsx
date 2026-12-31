@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { addDays, month, startMonth } from '@/lib/calendar';
 import { clock, longDay, midDay } from '@/lib/format';
 import { outlook, type Pass } from '@/lib/trip';
+import Cams from './Cams';
+import { CAMS, TOP } from '@/lib/cams';
 import Month, { LAST, Step } from './Month';
 import { DRIVES, bayName, facing, placeOf, type Level, type Notice, type Road, type Way } from '@/lib/roads';
 
@@ -41,6 +43,7 @@ export default function Drive({ roads, skies, passes, today, alerts, header }: {
   const row = ({ d, sierra, bay, missing, level }: (typeof legs)[number]) => {
     const open = via.includes(d.id), sky = skies[d.at], o = live ? null : outlook(passes[d.at], day), unsure = level === 'clear' && !!missing.length;
     const shutNow = !live && level === 'closed' && day <= addDays(today, 3); // a closure tonight often outlasts the night
+    const eyes = CAMS.filter((c) => c.road === d.id);
     const say = live ? (unsure ? 'Report incomplete' : SAY[level]) : o?.kind === 'typical' ? `${o.say} this time of year` : o ? `${shutNow ? 'Closed now. ' : ''}${o.say}${o.odds >= 0.25 ? `, ${o.amount}` : ''}` : 'No outlook yet';
     const tone = shutNow ? 'closed' : live ? (unsure ? 'slow' : level) : o?.kind === 'forecast' ? (o.odds >= 0.6 ? 'chains' : o.odds >= 0.25 ? 'slow' : 'clear') : 'clear';
     const hills = <div key="s"><h3>{d.last ? 'Where' : 'Mountains'}</h3>{!sierra ? <p>No current report. Check QuickMap.</p> : sierra.length ? notes(sierra) : <p>No restrictions reported.</p>}</div>;
@@ -49,7 +52,8 @@ export default function Drive({ roads, skies, passes, today, alerts, header }: {
       {open && <div className="more">{watch(d.id)}
         {live ? <>{!!missing.length && <p>No current report for {and(missing)}.</p>}{way === 'tahoe' ? [flat, hills] : [hills, flat]}
           {sky?.snow ? <p className="sky">Next 24 hours at {d.near}: {sky.snow}{sky.gust != null && `, gusts of ${Math.round(sky.gust)} mph or more`}.</p> : <p className="sky">The 24-hour forecast could not be loaded.</p>}</>
-          : <>{o && <p>{o.detail} {o.kind === 'forecast' ? 'Forecast' : 'Typical, not a forecast,'} for {d.near}.</p>}<p>Right now: {(unsure ? 'report incomplete' : SAY[level].toLowerCase())}. {'Nobody can predict closures, so check again that day.'}</p></>}</div>}</li>; };
+          : <>{o && <p>{o.detail} {o.kind === 'forecast' ? 'Forecast' : 'Typical, not a forecast,'} for {d.near}.</p>}<p>Right now: {(unsure ? 'report incomplete' : SAY[level].toLowerCase())}. {'Nobody can predict closures, so check again that day.'}</p></>}
+        <div><h3>Cameras right now</h3>{eyes.length ? <Cams cams={way === 'bay' ? [...eyes].reverse() : eyes} /> : <p>Caltrans has no camera near {d.over}.</p>}</div></div>}</li>; };
   const local = legs.filter((x) => x.d.last);
   return <>
     <div className="trip">{header}<div className="in">
@@ -60,6 +64,9 @@ export default function Drive({ roads, skies, passes, today, alerts, header }: {
       {alerts === null ? <p className="warned">Official warnings could not be loaded. <a href="https://www.weather.gov/rev/">Check weather.gov</a>.</p> : !!warned.length && <p className="warned"><b>{and(warned.map((w) => w.text))}</b>. Avoid travel if you can.</p>}
       <h2>{live ? 'Routes right now' : `Routes on ${longDay(day)}`}</h2>
       <ul className="routes" aria-live="polite">{legs.filter((x) => !x.d.last).map(row)}</ul>
+      <h2>Cameras right now</h2>
+      <Cams cams={TOP} />
+      <p className="note">Caltrans pictures, usually a minute or two old. Tap a road for more. A clear picture shows one spot, not the whole road.</p>
       <h2>Roads near the lake</h2>
       <ul className="routes">{local.map(row)}</ul>
       <p className="note">Tap a road for details. {asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}No restrictions reported does not mean safe: check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> right before you leave. California roads only, and truck-only rules are left out. For Mt. Rose Highway, the east shore and Reno, check <a href="https://www.nvroads.com/">nvroads.com</a>.</p>
