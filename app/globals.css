@@ -70,6 +70,7 @@ footer{background:#fff}footer .band{display:grid;gap:12px}footer p{max-width:80c
 .past>div{grid-template-columns:90px 1fr 54px 104px}
 .bar .stuck{background:var(--hot);color:#fff;font-weight:800;text-decoration:none;border-radius:99px;padding:9px 18px 7px;white-space:nowrap}.bar nav{margin-left:auto}
 .help{background:#fdeee8;border-radius:12px;padding:clamp(20px,2.6vw,34px);margin-top:36px;display:grid;gap:8px;scroll-margin-top:16px}.help p{max-width:70ch}.help .note{margin:4px 0 0;color:#6b4a3e}.help h3{font-size:24px}.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.acts .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:3px 22px 0}.btn.hot{background:#c22f07}
+.qa details{margin:0;border-bottom:1px solid var(--line)}.qa h2{margin-bottom:14px}.qa summary{width:auto;padding:15px 0 13px}.qa h3{display:inline;font-size:18px}.qa details p{margin:0 0 18px;max-width:70ch}
 /* Phones get their own layout: one-screen hero, swipeable days, compact lists. */
 @media(max-width:640px){
 body{font-size:16px}.band{padding:38px 20px}h2{font-size:26px}.lede{font-size:17px}.note{margin-top:14px}

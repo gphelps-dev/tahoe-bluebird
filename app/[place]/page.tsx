@@ -8,7 +8,7 @@ export const maxDuration = 60;
 type P = { params: Promise<{ place: string }> };
 // Rendered on first visit, then cached: a build never depends on a weather API being up.
 export const generateStaticParams = () => [];
-export async function generateMetadata({ params }: P): Promise<Metadata> { const p = placeById((await params).place); return p ? { alternates: { canonical: pathFor(p.id) }, title: p.id === HOME ? { absolute: 'Tahoe Bluebird: when the storm ends and the sky clears' } : `${p.name} snow and bluebird forecast`, description: `14-day snow ranges and bluebird odds for ${p.name} at ${p.ft.toLocaleString()} ft, from four model families weighted by local accuracy.` } : {}; }
+export async function generateMetadata({ params }: P): Promise<Metadata> { const p = placeById((await params).place); return p ? { alternates: { canonical: pathFor(p.id) }, title: p.id === HOME ? { absolute: 'Lake Tahoe Snow Forecast and Road Conditions | Tahoe Bluebird' } : `${p.name} Snow Forecast and Road Conditions`, description: p.id === HOME ? 'Free Lake Tahoe snow forecast for the next 14 days, starting with Northstar. Live road closures, chain controls, whiteout checks and bluebird odds. No ads.' : `Free 14-day snow forecast for ${p.name} at ${p.ft.toLocaleString('en-US')} ft, with live road closures, chain controls, whiteout checks and bluebird odds. No ads.` } : {}; }
 export default async function Page({ params }: P) {
   const { place } = await params; if (!placeById(place)) notFound();
   const [site, b] = await Promise.all([getSite(), getBriefing()]);

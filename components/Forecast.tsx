@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Briefing } from '@/lib/agent';
 import type { Site } from '@/lib/data';
+import { answers, schema } from '@/lib/answers';
 import { checkReports } from '@/lib/check';
 import { MODELS, fmtVis, localTo, nextBluebird, whiteout } from '@/lib/engine';
 import { clock, inches, longDay, midDay, pct, sky, weekday } from '@/lib/format';
@@ -31,6 +32,7 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
     <div>{!r.road ? <p>No current report. Check QuickMap.</p> : !r.road.notices.length ? <p>No restrictions reported.</p>
       : r.road.notices.map((n) => <p key={n.what + n.where}><b className={n.level}>{n.what}</b><span>{n.where}{n.why && `, ${n.why}`}</span></p>)}</div></li>;
   const nevadaRow = <li key="nv"><span className="road"><b>Nevada roads</b>Mt. Rose Highway, east shore, Reno</span><div><p>We have no live feed for these yet. <a href="https://www.nvroads.com/">Check nvroads.com</a></p></div></li>;
+  const qa = answers(all, id, Date.now());
   const hourly = site.hourly?.[k], hMax = Math.max(1, ...(hourly ?? []).map((b) => b.snow + b.rain * 10));
   const acc = site.accuracy, wins = acc.scores.filter((s) => s.blend < Math.min(...Object.values(s.models))).length;
   const top7 = Math.max(1, ...site.places.map((p) => p.snow7.hi));
@@ -128,6 +130,10 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
           {[...acc.scores].sort((a, b) => Object.keys(VAR).indexOf(a.v) - Object.keys(VAR).indexOf(b.v) || a.lead - b.lead).map((s) => { const best = Math.min(s.blend, ...Object.values(s.models)), dp = s.v === 'precip' ? 2 : 1, u = VAR[s.v][1]; return <tr key={s.v + s.lead}><th scope="row">{VAR[s.v][0]}</th><td>{s.lead} {s.lead === 1 ? 'day' : 'days'}</td>
             {[s.blend, ...MODELS.map((m) => s.models[m.id])].map((x, i) => <td key={i} className={x === best ? 'best' : ''}>{x == null ? 'n/a' : x.toFixed(dp) + u}</td>)}</tr>; })}</tbody></table></div>
         <p className="note">Average miss, {midDay(acc.from)} to {midDay(acc.to)}, using only what was known when each forecast was made. Best in each row is highlighted. This tests each model’s main run; bluebird odds and snow depth are not scored yet.</p></details></div></section>
+
+      <section className="band qa" id="answers"><h2>Quick answers</h2>
+        {qa.map((x) => <details key={x.q}><summary><h3>{x.q}</h3></summary><p>{x.a}</p></details>)}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema(all, id, qa)).replace(/</g, '\\u003c') }} /></section>
 
       <footer><div className="band"><p className="logo">Tahoe Bluebird</p>
         <p>Free. No ads. No sign-up.</p><p className="note">Bluebird means dry, under 30% cloud and gusts under 30 mph.</p>

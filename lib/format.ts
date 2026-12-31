@@ -1,4 +1,4 @@
-import type { Day, Range } from './engine';
+import type { Day, Range } from './engine.ts';
 const f = (o: Intl.DateTimeFormatOptions) => (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { ...o, timeZone: 'UTC' });
 export const weekday = f({ weekday: 'short' }), shortDate = f({ month: 'short', day: 'numeric' }), longDay = f({ weekday: 'long', month: 'long', day: 'numeric' }), midDay = f({ weekday: 'short', month: 'short', day: 'numeric' });
 export const pct = (x: number) => (x > 0 && x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`);
