@@ -1,17 +1,20 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MODELS, type Day } from '@/lib/engine';
 import { inches, longDay, pct, shortDate, sky, weekday } from '@/lib/format';
 
 export default function Skies({ days, first, sky: bg, header, children }: { days: Day[]; first: number; sky: string; header: React.ReactNode; children: React.ReactNode }) {
   const [sel, setSel] = useState(first);
+  const strip = useRef<HTMLDivElement>(null);
+  // On phones the days are a swipeable strip, so start it at the day being shown.
+  useEffect(() => { const s = strip.current, b = s?.children[first] as HTMLElement | undefined; if (s && b && first > 0) s.scrollLeft = b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2; }, [first]);
   const d = days[sel], top = Math.max(1, ...d.byModel.map((m) => m.snow.hi), d.snow.hi);
   const mids = d.byModel.map((m) => m.snow.mid), spread = Math.max(...mids) - Math.min(...mids);
   return (
     <>
       <div className="skyline" style={{ backgroundImage: bg }}>
       {header}
-      <div className="days" role="group" aria-label="Choose a day">
+      <div className="days" ref={strip} role="group" aria-label="Choose a day">
         {days.map((x, i) => (
           <button key={x.date} aria-pressed={i === sel} onClick={() => setSel(i)} style={{ ['--sky' as string]: sky(x) }}>
             <b>{i === 0 ? 'Today' : weekday(x.date)}</b><span>{shortDate(x.date)}</span>

@@ -38,8 +38,8 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
         </div>
         <Places id={id} />
         <div className="lead">
-          <div><h1>{f.snow3.hi >= 1 ? <><strong>{Math.round(f.snow3.lo)}<s>–</s>{Math.round(f.snow3.hi)}<abbr title="inches">″</abbr></strong> of snow {where}, today through {longDay(days[2].date).split(',')[0]}</>
-            : <><strong>{pct(next.day.pBluebird)}</strong> bluebird odds {where} on {longDay(next.day.date)}</>}</h1></div>
+          <div><h1>{f.snow3.hi >= 1 ? <><strong style={{ ['--em' as string]: `${Math.round(f.snow3.lo)}${Math.round(f.snow3.hi)}`.length * 0.6 + 1.3 }}>{Math.round(f.snow3.lo)}<s>–</s>{Math.round(f.snow3.hi)}<abbr title="inches">″</abbr></strong> of snow {where}, today through {longDay(days[2].date).split(',')[0]}</>
+            : <><strong style={{ ['--em' as string]: 2.6 }}>{pct(next.day.pBluebird)}</strong> bluebird odds {where} on {longDay(next.day.date)}</>}</h1></div>
           <div className="quick">
             <a href="#now"><span>Whiteout?{clash > 0 && ' Reports conflict.'}</span><b>{v.title}</b></a>
             <a href="#day"><span>{next.likely ? 'Next bluebird day' : 'Best bluebird odds'}</span><b>{midDay(next.day.date)}, {pct(next.day.pBluebird)}</b></a>
@@ -99,7 +99,7 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
         <div><h2>{site.oni && site.oni.value >= 0.5 ? `${site.oni.value >= 2 ? 'Very strong' : site.oni.value >= 1.5 ? 'Strong' : 'Active'} El Niño. No guarantees` : 'What El Niño has meant for Tahoe'}</h2>
         <div className="scatter" role="img" aria-label={`Peak Tahoe snowpack against El Niño strength for ${season.length} winters. Strong El Niño winters ranged from ${Math.min(...strong.map((s) => s.pct))} to ${Math.max(...strong.map((s) => s.pct))} percent of median.`}>
           <hr style={{ bottom: `${(100 / 240) * 100}%` }} /><span className="ax" style={{ bottom: `${(100 / 240) * 100}%` }}>Normal</span>
-          {season.filter((s) => s.oni != null).map((s) => { const x = ((s.oni! + 2) / 5) * 100; return <i key={s.year} className={s.oni! >= 1.5 ? 'on' : ''} style={{ left: `${x}%`, bottom: `${(s.pct / 240) * 100}%` }}>{s.oni! >= 1.5 && <b>{s.year}</b>}</i>; })}
+          {season.filter((s) => s.oni != null).map((s) => { const x = ((s.oni! + 2) / 5) * 100; return <i key={s.year} className={s.oni! >= 1.5 ? (s.year === 2016 ? 'on low' : 'on') : ''} style={{ left: `${x}%`, bottom: `${(s.pct / 240) * 100}%` }}>{s.oni! >= 1.5 && <b>{s.year}</b>}</i>; })}
           {site.oni && <span className="here" style={{ left: `${Math.min(98, ((site.oni.value + 2) / 5) * 100)}%` }}>Now</span>}</div>
         <p className="ends"><span>La Niña winters</span><span>Strong El Niño winters</span></p>
         <p className="note">Each dot is a winter since 1981. Strong El Niños ran from {Math.min(...strong.map((s) => s.pct))}% to {Math.max(...strong.map((s) => s.pct))}% of normal snowpack.</p></div></section>
