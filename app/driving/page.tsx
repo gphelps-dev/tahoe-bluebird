@@ -12,9 +12,10 @@ import typical from '@/lib/typical.json';
 import type { Pass } from '@/lib/trip';
 import { nextSnow } from '@/lib/official';
 import { DRIVES, fresh } from '@/lib/roads';
+import { preview } from '@/lib/share';
 export const revalidate = 600;
 export const maxDuration = 60;
-export const metadata: Metadata = { alternates: { canonical: '/driving' }, title: 'Tahoe Road Conditions: I-80, US-50 and Donner Pass Chain Controls', description: 'Live closures and chain controls for every main route between the Bay Area and Lake Tahoe: I-80 over Donner Pass, US-50 and Highway 88. Road cameras at Donner Summit, Echo Summit and more. Free, no ads.' };
+export const metadata: Metadata = { openGraph: preview('driving'), alternates: { canonical: '/driving' }, title: 'Tahoe Road Conditions: I-80, US-50 and Donner Pass Chain Controls', description: 'Live closures and chain controls for every main route between the Bay Area and Lake Tahoe: I-80 over Donner Pass, US-50 and Highway 88. Road cameras at Donner Summit, Echo Summit and more. Free, no ads.' };
 export default async function Page() {
   const site = await getDrive(), now = Date.now();
   const roads = ['80', '50', '89', '267', '28', '88', '580', '205', '5'].map((id) => fresh(site.roads, id, now));
