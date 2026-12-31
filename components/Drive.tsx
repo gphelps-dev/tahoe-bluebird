@@ -74,7 +74,7 @@ export default function Drive({ roads, skies, passes, today, alerts, header }: {
       <h1>{way === 'tahoe' ? 'Driving to Tahoe' : 'Driving to the Bay'}</h1>
       <div className="leave"><div className="seg" role="group" aria-label="Direction"><button aria-pressed={way === 'tahoe'} onClick={() => save('tahoe', via)}>To Tahoe</button><button aria-pressed={way === 'bay'} onClick={() => save('bay', via)}>To the Bay</button></div>
         <div className="seg" role="group" aria-label="Day you leave"><button type="button" aria-pressed={live} onClick={() => { save(way, via, today); setOpen(false); }}>Today</button><button type="button" aria-pressed={day === next} onClick={() => { save(way, via, next); setOpen(false); }}>Tomorrow</button><button type="button" className="date" aria-pressed={!live && day !== next} aria-expanded={open} onClick={() => setOpen(!open)}>{!live && day !== next ? midDay(day) : 'Pick a day'}</button></div></div>
-      {open && <div className="whencal"><Step today={today} at={at} go={setAt} /><Month today={today} at={at} sel={live ? today : day} cell={worstOdds} pick={(d) => { save(way, via, d); setOpen(false); }} label="snow" /><p className="note">Chance of an inch or more on the snowiest of the three main routes.</p></div>}
+      {open && <div className="whencal"><Step today={today} at={at} go={setAt} /><Month today={today} at={at} sel={live ? today : day} cell={worstOdds} pick={(d) => { save(way, via, d); setOpen(false); }} label="snow" /><p className="note">Chance of an inch or more on the snowiest main route.</p></div>}
       {alerts === null ? <p className="warned">Official warnings could not be loaded. <a href="https://www.weather.gov/rev/">Check weather.gov</a>.</p> : !!warned.length && <p className="warned"><b>{and(warned.map((w) => w.text))}</b>. Avoid travel if you can.</p>}
       <h2>{live ? 'Routes right now' : `Routes on ${longDay(day)}`}</h2>
       <ul className="routes" aria-live="polite">{legs.filter((x) => !x.d.last).map(row)}</ul>
@@ -83,10 +83,10 @@ export default function Drive({ roads, skies, passes, today, alerts, header }: {
       <h2>Cameras right now</h2>
       <Cams cams={allCams ? [...TOP, ...CAMS.filter((c) => !TOP.includes(c))] : TOP} />
       <button type="button" className="morecams" aria-expanded={allCams} onClick={() => setAllCams(!allCams)}>{allCams ? 'Show fewer cameras' : 'Show all cameras'}</button>
-      <p className="note">Caltrans pictures, usually a minute or two old. Tap one to enlarge it. A clear picture shows one spot, not the whole road.</p>
+      <p className="note">Tap to enlarge. A clear picture shows one spot, not the whole road.</p>
       <h2>Roads near the lake</h2>
       <ul className="routes">{local.map(row)}</ul>
-      <p className="note">Tap a road for details. {asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}No restrictions reported does not mean safe: check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> right before you leave. California roads only, and truck-only rules are left out. For Mt. Rose Highway, the east shore and Reno, check <a href="https://www.nvroads.com/">nvroads.com</a>.</p>
+      <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}No restrictions reported does not mean safe. Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> before you leave, or <a href="https://www.nvroads.com/">nvroads.com</a> for Nevada. Truck-only rules are not shown.</p>
     </div></div>
   </>;
 }

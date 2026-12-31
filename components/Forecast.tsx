@@ -40,7 +40,7 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
     <span className="road"><b>{r.name}</b>{r.over}</span>
     <div>{!r.road ? <p>No current report. Check QuickMap.</p> : !r.road.notices.length ? <p>No restrictions reported.</p>
       : r.road.notices.map((n) => <p key={n.what + n.where}><b className={n.level}>{n.what}</b><span>{placeOf(n)}{n.why && `, ${n.why}`}</span></p>)}</div></li>;
-  const nevadaRow = <li key="nv"><span className="road"><b>Nevada roads</b>Mt. Rose Highway, east shore, Reno</span><div><p>We have no live feed for these yet. <a href="https://www.nvroads.com/">Check nvroads.com</a></p></div></li>;
+  const nevadaRow = <li key="nv"><span className="road"><b>Nevada roads</b>Mt. Rose Highway, east shore, Reno</span><div><p>No live feed yet. <a href="https://www.nvroads.com/">Check nvroads.com</a></p></div></li>;
   const usual = (typical as unknown as Record<string, Typical[] | undefined>)[id];
   const qa = answers(all, id, Date.now());
   const nws = site.official?.[id], ours = (n: number) => site.hourly?.[k]?.slice(0, n).reduce((a, b) => a + b.snow, 0) ?? null;
@@ -74,24 +74,22 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
       {usual && <Calendar key={`cal-${id}`} days={days} usual={usual} where={where} />}
 
       <section className="now" id="now"><div className="band">
-        <div><h2>{v.title}</h2><p className="lede">{v.why}</p>
-          <p className="note">When sources conflict we trust sensors first, then official forecasters, then models.</p></div>
+        <div><h2>{v.title}</h2><p className="lede">{v.why}</p></div>
         <div className="sensors">{fresh.length ? fresh.map((g) => <div key={g.station}><b>{g.name}</b><span>{g.ft.toLocaleString()} ft, {clock(g.time)}</span>
           <span className="read">{[g.visMi != null && `Sees ${fmtVis(g.visMi)}`, g.gustMph != null ? `gusts ${Math.round(g.gustMph)} mph` : g.windMph != null && `wind ${Math.round(g.windMph)} mph`, g.tempF != null && `${Math.round(g.tempF)}°`].filter(Boolean).join(', ') || 'No readings'}</span></div>) : <p>No ground sensor has reported in the last three hours.</p>}</div>
         {!!checks.length && <div className="checks"><h3>{clash ? `${clash} ${clash === 1 ? 'report conflicts' : 'reports conflict'} with live sensors` : 'No conflicts with live sensors'}</h3>
           <ul>{checks.map((c) => <li key={c.who + c.says} className={c.result}><b>{c.who}</b><span>{c.url ? <a href={c.url}>{c.says}</a> : c.says}</span><span>{c.sensors}</span><em>{c.warning && c.result === 'conflict' ? 'Not in valleys' : { match: 'Matches', conflict: 'Conflicts', unknown: 'Can’t confirm', none: 'No claim' }[c.result]}</em></li>)}</ul>
-          <p className="note">Not an all-clear. Official warnings still stand, and no sensor here can see the ridges.</p></div>}
-        {hourly && <div className="hours"><h3>Next 48 hours {where}</h3>{nws ? <p>National Weather Service: {nextSnow(null, nws.d2)}. This hourly model: {nextSnow(ours(16), null)}.{Math.abs(nws.d2 - ours(16)!) >= 4 && Math.max(nws.d2, ours(16)!) > 1.5 * Math.min(nws.d2, ours(16)!) && <b> They disagree, so plan for the higher one.</b>}</p> : <p>One model only. The Weather Service snowfall forecast could not be loaded.</p>}<div className="scroll" tabIndex={0} role="region" aria-label="Next 48 hours"><ol>{hourly.map((b, i) => { const [d, t] = b.time.split('T'), h = Number(t.slice(0, 2)); return <li key={b.time}>
+          <p className="note">Not an all-clear. No sensor here can see the ridges.</p></div>}
+        {hourly && <div className="hours"><h3>Next 48 hours {where}</h3>{nws ? <p>National Weather Service: {nextSnow(null, nws.d2)}. Our hourly model: {nextSnow(ours(16), null)}.{Math.abs(nws.d2 - ours(16)!) >= 4 && Math.max(nws.d2, ours(16)!) > 1.5 * Math.min(nws.d2, ours(16)!) && <b> They disagree, so plan for the higher one.</b>}</p> : <p>One model only. The Weather Service snowfall forecast could not be loaded.</p>}<div className="scroll" tabIndex={0} role="region" aria-label="Next 48 hours"><ol>{hourly.map((b, i) => { const [d, t] = b.time.split('T'), h = Number(t.slice(0, 2)); return <li key={b.time}>
           <span className="when"><b>{i === 0 || h < 3 ? weekday(d) : ''}</b>{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</span>
           <span className="col"><i style={{ height: `${((b.snow + b.rain * 10) / hMax) * 100}%` }} className={b.rain * 10 > b.snow ? 'rain' : ''} /></span>
-          <b>{b.rain * 10 > b.snow ? `${b.rain.toFixed(1)} rain` : b.snow < 0.1 ? '0 in' : `${b.snow.toFixed(1)} in`}</b><span>{Math.round(b.temp)}°</span><span>{Math.round(b.gust)} mph</span><span>{(Math.round(b.freezing / 100) / 10).toFixed(1)}k ft</span></li>; })}</ol></div><p className="note">Every three hours, from one model: snow or rain, temperature, gusts, freezing level.</p></div>}
+          <b>{b.rain * 10 > b.snow ? `${b.rain.toFixed(1)} rain` : b.snow < 0.1 ? '0 in' : `${b.snow.toFixed(1)} in`}</b><span>{Math.round(b.temp)}°</span><span>{Math.round(b.gust)} mph</span><span>{(Math.round(b.freezing / 100) / 10).toFixed(1)}k ft</span></li>; })}</ol></div><p className="note">Snow or rain, temperature, gusts, freezing level.</p></div>}
       </div></section>
 
       <section className="band" id="roads"><h2>Driving to {place.name}</h2>
-        <p className="lede">{roadSummary(id, site.roads, Date.now())}.</p>
         <ul className="roads">{mine.map(roadRow)}{(nevada || !mine.length) && nevadaRow}</ul>
         <details><summary>Other Tahoe roads{shut > 0 && `, ${shut} with closures`}</summary><ul className="roads">{others.map(roadRow)}{!nevada && nevadaRow}</ul></details>
-        <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}No restrictions reported does not mean safe. Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> right before you leave. <Link href="/driving">Plan the whole drive</Link>.</p>
+        <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}No restrictions reported does not mean safe. Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> before you leave. <Link href="/driving">Plan the whole drive</Link>.</p>
         <Calls id={id} /><Help /></section>
 
       <section className="deep" id="outlook"><div className={briefing ? 'band two' : 'band'}>
@@ -123,7 +121,7 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
         <div className="rows">{site.places.map((p, i) => ({ p, q: PLACES[i], b: nextBluebird(p.days).day })).sort((a, b) => b.p.snow7.mid - a.p.snow7.mid).map(({ p, q, b }) => <Link key={p.id} href={pathFor(p.id)} aria-current={p.id === id ? 'page' : undefined}>
           <span><b>{q.name}</b>{q.ft.toLocaleString()} ft</span><span className="track"><i style={{ left: `${(p.snow7.lo / top7) * 100}%`, right: `${100 - (p.snow7.hi / top7) * 100}%` }} /></span>
           <span className="val">{inches(p.snow7)}</span><span className="blue">Bluebird {midDay(b.date)} <b>{pct(b.pBluebird)}</b></span></Link>)}</div>
-        <p className="note">Seven-day snow range, then the best bluebird day.</p></div></section>
+        <p className="note">Seven-day range and best bluebird day.</p></div></section>
 
       <section className="band"><h2>The snowpack today</h2>
         {site.snowpack ? <div className="pack">{site.snowpack.map((s) => <div key={s.name}><span><b>{s.name}</b>{s.ft.toLocaleString()} ft</span><span className="track"><i style={{ width: `${Math.min(100, (s.pct ?? 0) / 2)}%` }} /></span><span className="val">{s.pct == null ? 'n/a' : `${s.pct}%`}</span><span>{s.depth == null ? '' : `${s.depth} in deep`}</span></div>)}</div> : <p>Snow sensors could not be reached.</p>}
@@ -131,10 +129,10 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
       </section>
 
       <section className="deep" id="accuracy"><div className="band"><h2>Our blend beat every single model in {wins} of {acc.scores.length} tests</h2>
-        <details><summary>See every test, including the ones we lost</summary><div className="scroll" tabIndex={0} role="region" aria-label="Accuracy table"><table><thead><tr><th>Forecast</th><th>Ahead</th><th>Our blend</th>{MODELS.map((m) => <th key={m.id}>{m.name}</th>)}</tr></thead><tbody>
+        <details><summary>See every test</summary><div className="scroll" tabIndex={0} role="region" aria-label="Accuracy table"><table><thead><tr><th>Forecast</th><th>Ahead</th><th>Our blend</th>{MODELS.map((m) => <th key={m.id}>{m.name}</th>)}</tr></thead><tbody>
           {[...acc.scores].sort((a, b) => Object.keys(VAR).indexOf(a.v) - Object.keys(VAR).indexOf(b.v) || a.lead - b.lead).map((s) => { const best = Math.min(s.blend, ...Object.values(s.models)), dp = s.v === 'precip' ? 2 : 1, u = VAR[s.v][1]; return <tr key={s.v + s.lead}><th scope="row">{VAR[s.v][0]}</th><td>{s.lead} {s.lead === 1 ? 'day' : 'days'}</td>
             {[s.blend, ...MODELS.map((m) => s.models[m.id])].map((x, i) => <td key={i} className={x === best ? 'best' : ''}>{x == null ? 'n/a' : x.toFixed(dp) + u}</td>)}</tr>; })}</tbody></table></div>
-        <p className="note">Average miss, {midDay(acc.from)} to {midDay(acc.to)}, using only what was known when each forecast was made. Best in each row is highlighted. This tests each model’s main run; bluebird odds and snow depth are not scored yet.</p></details></div></section>
+        <p className="note">Average miss, {midDay(acc.from)} to {midDay(acc.to)}. Best in each row is highlighted. Bluebird odds and snow depth are not scored yet.</p></details></div></section>
 
       <section className="band qa" id="answers"><h2>Quick answers</h2>
         {qa.map((x) => <details key={x.q}><summary><h3>{x.q}</h3></summary><p>{x.a}</p></details>)}
@@ -142,8 +140,8 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
 
       <div className="band"><Caution /></div>
       <footer><div className="band"><p className="logo">Tahoe Bluebird</p>
-        <p>Made by Gary Phelps. Free. No ads. No sign-up.</p><p className="note">Bluebird means dry, under 30% cloud and gusts under 30 mph.</p>
-        <p className="note">Model data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) from ECMWF, NOAA, DWD and the Canadian Meteorological Centre. Warnings and stations from the National Weather Service. Snowpack from USDA NRCS. Forecast updated {clock(site.at)}.</p></div></footer>
+        <p>Made by Gary Phelps. Free. No ads. No sign-up.</p><p className="note">Bluebird: dry, under 30% cloud, gusts under 30 mph.</p>
+        <p className="note">Data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ECMWF, NOAA, DWD, Canadian Meteorological Centre), National Weather Service, USDA NRCS. Updated {clock(site.at)}.</p></div></footer>
     </>
   );
 }

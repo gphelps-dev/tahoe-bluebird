@@ -33,7 +33,7 @@ export default function Calendar({ days, usual, where }: { days: Day[]; usual: T
             <div><dt>Low</dt><dd>{f ? Math.round(f.low.mid) : t[4]}°</dd></div>
             {f && <div><dt>Snow</dt><dd>{f.snow.hi < 0.5 ? 'None' : inches(f.snow)}</dd></div>}
           </dl>
-          <p className="note">{f ? `Usual for this date: ${t[0]}% snow, ${t[1]}% bluebird.` : `How often it happened ${where} around this date over the past ${YEARS} years. No one can forecast a single day this far out.`}</p>
+          <p className="note">{f ? `Usual for this date: ${t[0]}% snow, ${t[1]}% bluebird.` : `Based on the past ${YEARS} years ${where}. Not a forecast.`}</p>
         </div>
       </div>
       <p className="note">Percent is the chance of {blue ? 'a bluebird day' : 'an inch or more of snow'}.</p>

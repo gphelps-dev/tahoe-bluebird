@@ -32,7 +32,7 @@ export default function RoadMap({ feed, down }: { feed: Feed | null; down: boole
     {!!list.length && <ul className="events">{rows.map(row)}</ul>}
     {feed && !list.length && !feed.missing.length && <p>No crashes or closures reported on these roads.</p>}
     {list.length > 5 && <button type="button" className="all" onClick={() => setMore(!more)}>{more ? 'Show fewer' : `Show all ${list.length}`}</button>}
-    <p className="src">CHP and Caltrans{feed && `, updated ${clock(new Date(feed.at).toISOString())}`}. California only. New crashes can take a few minutes to appear. Map from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+    <p className="src">CHP and Caltrans{feed && `, updated ${clock(new Date(feed.at).toISOString())}`}. California only. New crashes can take a few minutes to show. Map: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
   </div>;
   function row(e: Event) { return <li key={e.id} className={sel === e.id ? 'on' : ''}><button type="button" onClick={() => { setSel(sel === e.id ? '' : e.id); if (!seen(e.p)) setView('all'); }}><Pin kind={e.kind} /><span><b>{e.title}</b>{e.where}{e.at && <small>Since {clock(e.at)}</small>}</span></button></li>; }
 }

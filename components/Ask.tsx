@@ -43,7 +43,7 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
         <textarea id="q" ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(text); } }} maxLength={400} placeholder="Is Friday good to drive?" autoComplete="off" enterKeyHint="send" />
         {busy ? <button type="button" onClick={stop}>Stop</button> : <button disabled={!text.trim()}>Ask</button>}
       </form>
-      <p className="note">AI answers can be wrong. Never use them to decide if a road or slope is safe. {perDay} questions a day.</p>
+      <p className="note">AI can be wrong. Never use it to decide if a road or slope is safe. {perDay} questions a day.</p>
     </div>
   );
 }
