@@ -4,7 +4,7 @@ Lake Tahoe and Reno forecasts from four model families, weighted by how accurate
 
 - `lib/engine.ts` forecast maths (tested), `lib/skill.ts` accuracy backtest, `lib/sources.ts` data feeds
 - `lib/agent.ts` the AI forecaster (daily briefing) and the visitor assistant. Change models at the top.
-- `lib/limit.ts` three questions per visitor per day
+- `lib/limit.ts` daily question limit per visitor
 - `app/api/refresh` hourly private job: fetches the forecast, rescores models daily, writes a briefing when needed
 
 ```bash

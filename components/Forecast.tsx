@@ -3,6 +3,7 @@ import type { Briefing } from '@/lib/agent';
 import type { Site } from '@/lib/data';
 import { MODELS, fmtVis, localTo, nextBluebird, whiteout } from '@/lib/engine';
 import { clock, inches, longDay, midDay, pct, sky, weekday } from '@/lib/format';
+import { QUESTIONS_PER_DAY } from '@/lib/limit';
 import { PLACES, pathFor } from '@/lib/places';
 import season from '@/lib/season.json';
 import Ask from './Ask';
@@ -65,7 +66,7 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
             <p className="note">{site.discussion && `National Weather Service Reno, ${clock(site.discussion.issued)}. `}Our AI forecaster’s next briefing has not been written yet.</p>
           </>}
         </div>
-        <Ask key={id} place={id} />
+        <Ask key={id} place={id} perDay={QUESTIONS_PER_DAY} />
       </div></section>
 
       {!!f.scenarios.length && <section className="band"><h2>{f.scenarios.length === 3 ? 'Three ways' : 'Two ways'} the next two weeks could go</h2>

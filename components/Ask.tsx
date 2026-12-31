@@ -6,7 +6,7 @@ import type { AssistantMessage } from '@/lib/agent';
 const STARTERS = ['Which day should I ski this week?', 'Is it a whiteout right now?', 'Which resort gets the most snow next?'];
 const DOING: Record<string, string> = { forecast: 'Reading the 14-day forecast', compare_places: 'Comparing the mountains', right_now: 'Checking live sensors', season_pattern: 'Checking the snowpack', model_accuracy: 'Checking model accuracy' };
 
-export default function Ask({ place }: { place: string }) {
+export default function Ask({ place, perDay }: { place: string; perDay: number }) {
   const [text, setText] = useState('');
   const { messages, sendMessage, status, error, stop } = useChat<AssistantMessage>({ transport: new DefaultChatTransport({ api: '/api/chat', body: { place } }) });
   const busy = status === 'submitted' || status === 'streaming';
@@ -29,7 +29,7 @@ export default function Ask({ place }: { place: string }) {
         <input id="q" value={text} onChange={(e) => setText(e.target.value)} maxLength={400} placeholder="Driving up Friday with kids. Good idea?" autoComplete="off" />
         {busy ? <button type="button" onClick={stop}>Stop</button> : <button disabled={!text.trim()}>Ask</button>}
       </form>
-      <p className="note">Three questions a day. Answers are written by AI from this page’s data and can be wrong. Don’t rely on them for road or avalanche safety.</p>
+      <p className="note">{perDay} questions a day. Answers are written by AI from this page’s data and can be wrong. Don’t rely on them for road or avalanche safety.</p>
     </div>
   );
 }

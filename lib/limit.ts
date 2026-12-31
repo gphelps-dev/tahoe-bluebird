@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { del, list, put } from '@vercel/blob';
 import { ymd } from './sources.ts';
-export const QUESTIONS_PER_DAY = 3;
+export const QUESTIONS_PER_DAY = 10; // per visitor, Pacific time
 
 /** IPv6 homes get a whole /64, so count that as one visitor. */
 export function visitor(ip: string): string {
