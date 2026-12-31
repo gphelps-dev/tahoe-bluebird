@@ -136,3 +136,27 @@ body{font-size:16px}.band{padding:38px 20px}h2{font-size:26px}.lede{font-size:17
 @keyframes flake{0%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(.78)}100%{transform:rotate(180deg) scale(1)}}
 @keyframes dot{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-5px);opacity:1}}
 @media (prefers-reduced-motion:reduce){.busy svg,.dots i{animation:none}.dots i{opacity:.7}}
+
+/* The mountain scene. Only transforms and opacity move, so it stays smooth and light on batteries. */
+.ridge>svg:not(.cloud){position:absolute;inset:0;width:100%;height:100%}
+.far{animation:rise 1.1s .1s cubic-bezier(.2,.8,.3,1) both}.near{animation:rise 1s cubic-bezier(.2,.8,.3,1) both}
+.wood{transform-origin:50% 100%;animation:sway 5.5s ease-in-out infinite alternate}.wood.front{animation-duration:4.2s;animation-delay:-1.5s}
+.cloud{position:absolute;left:0;width:clamp(90px,13vw,210px);fill:#fff;opacity:calc(var(--cloud,.6)*var(--dim));transition:opacity .8s;animation:drift var(--t) linear infinite}
+.c0{top:24%;--dim:.7;--t:74s;animation-delay:-12s}.c1{top:36%;--dim:.85;--t:58s;animation-delay:-39s;width:clamp(70px,9vw,150px)}.c2{top:28%;--dim:.6;--t:92s;animation-delay:-60s}.c3{top:42%;--dim:.8;--t:66s;animation-delay:-3s}
+.bird{position:absolute;left:0;top:0;width:clamp(30px,3.2vw,46px);animation:fly 24s linear infinite;animation-delay:2s;transform:translate3d(-80px,0,0)}.bird svg{display:block;width:100%;overflow:visible;animation:bob 2.4s ease-in-out infinite alternate}
+.wing{transform-box:fill-box;transform-origin:80% 100%;animation:flap .42s ease-in-out infinite alternate}
+.lead h1 strong{animation:settle .8s cubic-bezier(.2,.8,.3,1) both}.days button{animation:settle .6s cubic-bezier(.2,.8,.3,1) both}
+.days button:nth-child(2){animation-delay:.05s}.days button:nth-child(3){animation-delay:.1s}.days button:nth-child(4){animation-delay:.15s}.days button:nth-child(5){animation-delay:.2s}.days button:nth-child(n+6){animation-delay:.25s}
+@keyframes rise{from{transform:translateY(45%)}}
+@keyframes settle{from{transform:translateY(18px)}}
+@keyframes sway{from{transform:skewX(calc(-1*var(--sway,1deg)))}to{transform:skewX(var(--sway,1deg))}}
+@keyframes drift{from{transform:translate3d(-220px,0,0)}to{transform:translate3d(calc(100vw + 40px),0,0)}}
+@keyframes fly{0%{transform:translate3d(-80px,40px,0)}25%{transform:translate3d(24vw,6px,0)}42%{transform:translate3d(68vw,22px,0)}56%,100%{transform:translate3d(calc(100vw + 80px),-14px,0)}}
+@keyframes bob{from{transform:translateY(-4px) rotate(-3deg)}to{transform:translateY(5px) rotate(3deg)}}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
+.scene{position:relative;z-index:2;pointer-events:none}.snowfall{position:absolute;left:0;bottom:0;z-index:3;width:100%;height:78%}
+[data-wild] .bird{display:none}
+.asklink{position:relative;z-index:1;display:flex;align-items:center;gap:10px;width:max-content;margin:14px max(20px,4vw) 0;padding:11px 20px 9px 14px;border:2px solid rgb(255 255 255/.65);border-radius:99px;color:#fff;text-decoration:none;font-weight:600}.asklink:hover{background:#fff;color:var(--deep)}.asklink b{font-weight:900}.asklink svg{width:22px;height:22px;margin-top:-2px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+@media(max-width:700px){.asklink{width:auto;margin:10px 20px 0;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.ridge *,.lead h1 strong,.days button{animation:none!important}.bird{transform:translate3d(62vw,4px,0)}.c0{transform:translateX(8vw)}.c1{transform:translateX(40vw)}.c2{transform:translateX(70vw)}.c3{transform:translateX(88vw)}}
+@media(max-width:640px){.scene{margin-top:0}.ridge{height:118px;margin-top:34px}.snowfall{height:145px}.c0{top:-14%}.c1{top:10%}.c2{top:-6%}.c3{top:16%}}

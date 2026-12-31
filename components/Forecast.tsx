@@ -12,6 +12,7 @@ import { PLACES, pathFor } from '@/lib/places';
 import typical from '@/lib/typical.json';
 import type { Typical } from '@/lib/calendar';
 import Ask from './Ask';
+import AskLink from './AskLink';
 import Calendar from './Calendar';
 import Caution from './Caution';
 import Help from './Help';
@@ -57,6 +58,7 @@ export default function Forecast({ site: all, briefing: written, id }: { site: S
           <Link className="drive" href="/driving">Driving</Link><a className="stuck" href="#stuck">Stuck?</a>
         </div>
         <Places id={id} />
+        {briefing && <AskLink />}
         <div className="lead">
           <div><h1>{f.snow3.hi >= 1 ? <><strong style={{ ['--em' as string]: `${Math.round(f.snow3.lo)}${Math.round(f.snow3.hi)}`.length * 0.6 + 1.3 }}>{Math.round(f.snow3.lo)}<s>–</s>{Math.round(f.snow3.hi)}<abbr title="inches">″</abbr></strong> of snow {where}, today through {longDay(days[2].date).split(',')[0]}</>
             : <><strong style={{ ['--em' as string]: 2.6 }}>{pct(next.day.pBluebird)}</strong> bluebird odds {where} on {longDay(next.day.date)}</>}</h1></div>

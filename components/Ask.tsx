@@ -25,7 +25,7 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
   const moved = () => { follow.current = false; };
   const ask = (t: string) => { if (t.trim() && !busy) { follow.current = true; sendMessage({ text: t.trim() }); setText(''); } };
   return (
-    <div className="ask">
+    <div className="ask" id="ask">
       <h3>Ask about your trip</h3>
       <div className="log" ref={log} onWheel={moved} onTouchMove={moved} aria-live="polite">
         {messages.map((m, i) => {

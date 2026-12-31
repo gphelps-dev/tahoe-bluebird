@@ -1,4 +1,5 @@
 'use client';
+import Snowfall from './Snowfall';
 import { useEffect, useRef, useState } from 'react';
 import { MODELS, type Day } from '@/lib/engine';
 import { inches, longDay, pct, shortDate, sky, weekday } from '@/lib/format';
@@ -10,9 +11,11 @@ export default function Skies({ days, first, sky: bg, header, children }: { days
   useEffect(() => { const s = strip.current, b = s?.children[first] as HTMLElement | undefined; if (s && b && first > 0) s.scrollLeft = b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2; }, [first]);
   const d = days[sel], top = Math.max(1, ...d.byModel.map((m) => m.snow.hi), d.snow.hi);
   const mids = d.byModel.map((m) => m.snow.mid), spread = Math.max(...mids) - Math.min(...mids);
+  // The scene follows the forecast for the chosen day.
+  const wind = d.gust?.mid ?? 10, flakes = d.snow.mid < 0.5 ? 0 : Math.min(1, 0.2 + d.snow.mid / 12), wild = d.snow.mid >= 6 && wind >= 28;
   return (
     <>
-      <div className="skyline" style={{ backgroundImage: bg }}>
+      <div className="skyline" data-wild={wild || undefined} style={{ backgroundImage: bg, ['--cloud' as string]: 0.15 + 0.85 * (d.cloud / 100), ['--sway' as string]: `${Math.min(2.4, 0.5 + (d.gust?.mid ?? 10) / 28).toFixed(1)}deg` }}>
       {header}
       <div className="days" ref={strip} role="group" aria-label="Choose a day">
         {days.map((x, i) => (
@@ -24,7 +27,7 @@ export default function Skies({ days, first, sky: bg, header, children }: { days
           </button>
         ))}
       </div>
-      {children}
+      <div className="scene">{children}<Snowfall amount={flakes} wind={wind} wild={wild} /></div>
       </div>
       <section id="day" className="band day" aria-live="polite">
         <div>
