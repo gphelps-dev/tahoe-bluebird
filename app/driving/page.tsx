@@ -13,7 +13,7 @@ import type { Pass } from '@/lib/trip';
 import { nextSnow } from '@/lib/official';
 import { DRIVES, fresh } from '@/lib/roads';
 import { preview } from '@/lib/share';
-export const revalidate = 600;
+export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 export const metadata: Metadata = { openGraph: preview('driving'), alternates: { canonical: '/driving' }, title: 'Tahoe Road Conditions: I-80, US-50 and Donner Pass Chain Controls', description: 'Live closures and chain controls for every main route between the Bay Area and Lake Tahoe: I-80 over Donner Pass, US-50 and Highway 88. Road cameras at Donner Summit, Echo Summit and more. Free, no ads.' };
 export default async function Page() {

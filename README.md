@@ -7,6 +7,8 @@ Lake Tahoe and Reno forecasts from four model families, weighted by how accurate
 - `lib/limit.ts` daily question limit per visitor
 - `app/api/refresh` hourly private job: fetches the forecast, rescores models daily, writes a briefing when needed
 
+Forecast and driving pages render dynamically so live-source fallbacks cannot fail static regeneration and leave an old page on screen. `lib/data.ts` still caches individual sources, and the hourly job still updates the stored forecast. Automatic page refresh and Update now read the latest available data; they do not force a new forecast or AI briefing.
+
 ```bash
 npm install
 vercel env pull   # data store and AI access
