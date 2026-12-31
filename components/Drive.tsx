@@ -10,7 +10,7 @@ import { DRIVE_ZONES } from '@/lib/zones';
 export type Warn = { event: string; starts: string | null; ends: string | null; zones: string[] };
 export type Sky = { snow: string | null; gust: number | null };
 const RANK: Level[] = ['closed', 'chains', 'slow', 'clear'];
-const SAY: Record<Level, string> = { closed: 'Closure on this route', chains: 'Chain controls', slow: 'Advisory in place', clear: 'No restrictions reported' };
+const SAY: Record<Level, string> = { closed: 'Part of it is closed', chains: 'Chain controls', slow: 'Advisory in place', clear: 'No restrictions reported' };
 const worst = (n: Notice[]): Level => RANK.find((l) => n.some((x) => x.level === l)) ?? 'clear';
 
 /** Every route shows its status at once. Tap any number of them for details. The view lives in the address, so it can be shared. */
@@ -43,7 +43,7 @@ export default function Drive({ roads, skies, passes, today, alerts, header }: {
     const shutNow = !live && level === 'closed' && day <= addDays(today, 3); // a closure tonight often outlasts the night
     const say = live ? (unsure ? 'Report incomplete' : SAY[level]) : o?.kind === 'typical' ? `${o.say} this time of year` : o ? `${shutNow ? 'Closed now. ' : ''}${o.say}${o.odds >= 0.25 ? `, ${o.amount}` : ''}` : 'No outlook yet';
     const tone = shutNow ? 'closed' : live ? (unsure ? 'slow' : level) : o?.kind === 'forecast' ? (o.odds >= 0.6 ? 'chains' : o.odds >= 0.25 ? 'slow' : 'clear') : 'clear';
-    const hills = <div key="s"><h3>{d.last ? d.over : 'Mountains'}</h3>{!sierra ? <p>No current report. Check QuickMap.</p> : sierra.length ? notes(sierra) : <p>No restrictions reported.</p>}</div>;
+    const hills = <div key="s"><h3>{d.last ? 'Where' : 'Mountains'}</h3>{!sierra ? <p>No current report. Check QuickMap.</p> : sierra.length ? notes(sierra) : <p>No restrictions reported.</p>}</div>;
     const flat = !!bay.length && <div key="b"><h3>Bay and valley: {bay.map((b) => b.name).join(', ')}</h3>{bay.some((b) => b.notices?.length) ? bay.map((b) => !!b.notices?.length && <div key={b.id}>{bay.length > 1 && <b>{b.name}</b>}{notes(b.notices)}</div>) : bay.every((b) => b.notices) && <p>No restrictions reported.</p>}</div>;
     return <li key={d.id} className={tone}><button type="button" aria-expanded={open} onClick={() => toggle(d.id)}><span><b>{d.name}</b>{d.over}</span><strong>{say}</strong></button>
       {open && <div className="more">{watch(d.id)}

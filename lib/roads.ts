@@ -17,7 +17,7 @@ export const DRIVES: Drive[] = [
   { id: '50', name: 'US-50', over: 'Echo Summit', bay: ['80', '50'], at: 'sierra', near: 'Sierra-at-Tahoe, by Echo Summit' },
   { id: '88', name: 'Hwy\u00a088', over: 'Carson Pass', bay: ['580', '205', '5', '88'], at: 'kirkwood', near: 'Kirkwood' },
   { id: '267', name: 'Hwy\u00a0267', over: 'Truckee to Northstar', bay: [], at: 'northstar', near: 'Northstar', last: true },
-  { id: '89', name: 'Hwy\u00a089', over: 'Truckee to Tahoe City', bay: [], at: 'tahoe-city', near: 'Tahoe City', last: true },
+  { id: '89', name: 'Hwy\u00a089', over: 'Truckee, Emerald Bay, Luther Pass', bay: [], at: 'tahoe-city', near: 'Tahoe City', last: true },
   { id: '28', name: 'Hwy\u00a028', over: 'North Shore', bay: [], at: 'tahoe-city', near: 'Tahoe City', last: true },
 ];
 export type Way = 'tahoe' | 'bay';
