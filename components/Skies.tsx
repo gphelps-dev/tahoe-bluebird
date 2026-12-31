@@ -26,7 +26,7 @@ export default function Skies({ days, first, sky: bg, header, children }: { days
       </div>
       {children}
       </div>
-      <section className="band day" aria-live="polite">
+      <section id="day" className="band day" aria-live="polite">
         <div>
           <h2>{longDay(d.date)}</h2>
           <p className="big">{d.snow.hi < 0.5 ? (d.pWet > 0.5 ? 'Rain likely' : 'No snow expected') : `${inches(d.snow)} of snow`}</p>
@@ -38,7 +38,7 @@ export default function Skies({ days, first, sky: bg, header, children }: { days
             <div><dt>Cloud</dt><dd>{Math.round(d.cloud)}%</dd></div>
             <div><dt>Area gusts</dt><dd>{d.gust ? `${Math.round(d.gust.mid)} mph` : 'n/a'}</dd></div>
           </dl>
-          <p className="note">Ranges cover 8 in 10 of the {d.runs} model runs. Ridge gusts run much higher than area gusts.</p>
+          <p className="note">8 in 10 of {d.runs} model runs. Ridge gusts run much higher.</p>
         </div>
         <div>
           <h3>{spread < 2 ? 'The models land close together' : `The models disagree by ${Math.round(spread)} inches`}</h3>
@@ -51,7 +51,7 @@ export default function Skies({ days, first, sky: bg, header, children }: { days
               </div>); })}
             <div className="blend"><span><b>Our blend</b></span><span className="track"><i style={{ left: `${(d.snow.lo / top) * 100}%`, right: `${100 - (d.snow.hi / top) * 100}%` }} /><u style={{ left: `${(d.snow.mid / top) * 100}%` }} /></span><span className="val">{d.snow.mid.toFixed(d.snow.mid < 10 ? 1 : 0)} in</span><span className="trust" /></div>
           </div>
-          <p className="note">Votes are earned: each model is weighted by how close it has been at Tahoe this far ahead. The mark is the middle run, the bar is the likely range.</p>
+          <p className="note">The better a model has been at Tahoe, the bigger its vote.</p>
         </div>
       </section>
     </>

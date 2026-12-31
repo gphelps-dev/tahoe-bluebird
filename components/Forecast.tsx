@@ -7,6 +7,7 @@ import { QUESTIONS_PER_DAY } from '@/lib/limit';
 import { PLACES, pathFor } from '@/lib/places';
 import season from '@/lib/season.json';
 import Ask from './Ask';
+import Places from './Places';
 import Ridge from './Ridge';
 import Skies from './Skies';
 
@@ -33,24 +34,28 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
           <Link className="logo" href="/">Tahoe Bluebird</Link>
           <nav aria-label="Page"><a href="#now">Right now</a><a href="#outlook">Outlook</a><a href="#mountains">Mountains</a><a href="#accuracy">Accuracy</a></nav>
         </div>
-        <nav className="places" aria-label="Places">{PLACES.map((p) => <Link key={p.id} href={pathFor(p.id)} aria-current={p.id === id ? 'page' : undefined} scroll={false}>{p.name}</Link>)}</nav>
+        <Places id={id} />
         <div className="lead">
-          <div><h1>{next.likely ? `Next bluebird day ${where}: ${longDay(next.day.date)}` : `No clear bluebird day in sight ${where}`}</h1>
-          <p>{next.likely ? `${pct(next.day.pBluebird)} odds of dry, clear and calm.` : `The best odds in the next two weeks are ${pct(next.day.pBluebird)}, on ${longDay(next.day.date)}.`} {f.snow3.hi >= 1 ? `First, ${inches(f.snow3)} of snow from today through ${longDay(days[2].date).split(',')[0]} at ${place.ft.toLocaleString()} ft.` : `Little or no snow through ${longDay(days[2].date).split(',')[0]} at ${place.ft.toLocaleString()} ft.`}</p></div>
-          <a className="status" href="#now"><span>Is it a whiteout right now?</span><b>{v.title}</b><span>{v.why}</span></a>
+          <div><h1>{f.snow3.hi >= 1 ? <><strong>{Math.round(f.snow3.lo)}–{Math.round(f.snow3.hi)}<abbr title="inches">″</abbr></strong> of snow {where}, today through {longDay(days[2].date).split(',')[0]}</>
+            : <><strong>{pct(next.day.pBluebird)}</strong> bluebird odds {where} on {longDay(next.day.date)}</>}</h1></div>
+          <div className="quick">
+            <a href="#now"><span>Whiteout?</span><b>{v.title}</b></a>
+            <a href="#day"><span>{next.likely ? 'Next bluebird day' : 'Best bluebird odds'}</span><b>{midDay(next.day.date)}, {pct(next.day.pBluebird)}</b></a>
+          </div>
         </div>
-        <p className="key">Snowfall and bluebird odds, midnight to midnight, for 14 days</p>
+        {days[0].snow.mid >= 1 && <div className="storm" aria-hidden="true">{Array.from({ length: 46 }, (_, i) => <i key={i} style={{ left: `${(i * 61.8) % 100}%`, width: 3 + (i % 4) * 1.6, height: 3 + (i % 4) * 1.6, animationDuration: `${7 + ((i * 5) % 9) - (i % 4)}s`, animationDelay: `${-((i * 37) % 160) / 10}s` }} />)}</div>}
+        <p className="key">Snow and bluebird odds, next 14 days</p>
       </header>}><Ridge /></Skies>
 
       <section className="now" id="now"><div className="band">
         <div><h2>{v.title}</h2><p className="lede">{v.why}</p>
-          <p>Sources conflict because they measure different things. We believe instruments first, then the National Weather Service, then the model blend, and never let a valley sensor clear the ridges.</p></div>
+          <p className="note">When sources conflict we trust sensors first, then official forecasters, then models.</p></div>
         <div className="sensors">{fresh.length ? fresh.map((g) => <div key={g.station}><b>{g.name}</b><span>{g.ft.toLocaleString()} ft, {clock(g.time)}</span>
           <span className="read">{[g.visMi != null && `Sees ${fmtVis(g.visMi)}`, g.gustMph != null ? `gusts ${Math.round(g.gustMph)} mph` : g.windMph != null && `wind ${Math.round(g.windMph)} mph`, g.tempF != null && `${Math.round(g.tempF)}°`].filter(Boolean).join(', ') || 'No readings'}</span></div>) : <p>No ground sensor has reported in the last three hours.</p>}</div>
         {hourly && <div className="hours"><h3>Next 48 hours {where}</h3><div className="scroll" tabIndex={0} role="region" aria-label="Next 48 hours"><ol>{hourly.map((b, i) => { const [d, t] = b.time.split('T'), h = Number(t.slice(0, 2)); return <li key={b.time}>
           <span className="when"><b>{i === 0 || h < 3 ? weekday(d) : ''}</b>{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</span>
           <span className="col"><i style={{ height: `${((b.snow + b.rain * 10) / hMax) * 100}%` }} className={b.rain * 10 > b.snow ? 'rain' : ''} /></span>
-          <b>{b.rain * 10 > b.snow ? `${b.rain.toFixed(1)} rain` : b.snow < 0.1 ? '0 in' : `${b.snow.toFixed(1)} in`}</b><span>{Math.round(b.temp)}°</span><span>{Math.round(b.gust)} mph</span><span>{(Math.round(b.freezing / 100) / 10).toFixed(1)}k ft</span></li>; })}</ol></div><p className="note">Per three hours: snow or rain, temperature, gusts, and the freezing level. Snow usually falls to about 1,000 ft below that level.</p></div>}
+          <b>{b.rain * 10 > b.snow ? `${b.rain.toFixed(1)} rain` : b.snow < 0.1 ? '0 in' : `${b.snow.toFixed(1)} in`}</b><span>{Math.round(b.temp)}°</span><span>{Math.round(b.gust)} mph</span><span>{(Math.round(b.freezing / 100) / 10).toFixed(1)}k ft</span></li>; })}</ol></div><p className="note">Every three hours: snow or rain, temperature, gusts, freezing level.</p></div>}
       </div></section>
 
       <section className="deep" id="outlook"><div className="band two">
@@ -58,19 +63,19 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
           {briefing ? <>
             <h2>{briefing.headline}</h2><p className="lede">{briefing.outlook}</p>
             <ul>{briefing.calls.map((c) => <li key={c.when + c.call}><b>{c.when}</b><span>{c.call}</span></li>)}</ul>
-            <h3>Where the sources conflict</h3><p>{briefing.conflict}</p><h3>What would change this</h3><p>{briefing.watch}</p>
-            <p className="note">Written {clock(briefing.at)} by our AI forecaster (Claude Sonnet 5.6) for the whole basin. Confidence: {briefing.confidence}.</p>
+            <details><summary>Why we think so</summary><p>{briefing.conflict}</p><p>{briefing.watch}</p></details>
+            <p className="note">AI forecaster, {clock(briefing.at)}. Confidence: {briefing.confidence}.</p>
           </> : <>
             <h2>What the official forecasters say</h2>
-            {site.discussion?.key.length ? <ul className="plain">{site.discussion.key.slice(0, 3).map((x) => <li key={x}><span>{x}</span></li>)}</ul> : <p>The National Weather Service discussion could not be loaded.</p>}
-            <p className="note">{site.discussion && `National Weather Service Reno, ${clock(site.discussion.issued)}. `}Our AI forecaster’s next briefing has not been written yet.</p>
+            {site.discussion?.key.length ? <ul className="plain">{site.discussion.key.slice(0, 3).map((x) => <li key={x}><span>{x.split(/(?<=\.)\s/)[0]}</span></li>)}</ul> : <p>The National Weather Service discussion could not be loaded.</p>}
+            <p className="note">{site.discussion && `National Weather Service Reno, ${clock(site.discussion.issued)}. `}Our AI briefing is on its way.</p>
           </>}
         </div>
         <Ask key={id} place={id} perDay={QUESTIONS_PER_DAY} />
       </div></section>
 
       {!!f.scenarios.length && <section className="band"><h2>{f.scenarios.length === 3 ? 'Three ways' : 'Two ways'} the next two weeks could go</h2>
-        <p className="lede">We sort every long-range model run by its storm pattern from {midDay(days[3].date)} on. The share shows how many land in each camp.</p>
+        <p className="lede">Every long-range model run, sorted by storm pattern.</p>
         <div className="ways">{f.scenarios.map((s) => { const m = Math.max(1, ...f.scenarios.flatMap((x) => x.daily)); return <article key={s.name}>
           <h3>{s.name}</h3><p className="big">{pct(s.share)}</p>
           <div className="bars" aria-hidden="true">{s.daily.map((x, i) => <i key={i} style={{ height: `${Math.max(2, (x / m) * 100)}%` }} />)}</div>
@@ -81,29 +86,29 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
         <div className="rows">{site.places.map((p, i) => ({ p, q: PLACES[i], b: nextBluebird(p.days).day })).sort((a, b) => b.p.snow7.mid - a.p.snow7.mid).map(({ p, q, b }) => <Link key={p.id} href={pathFor(p.id)} aria-current={p.id === id ? 'page' : undefined}>
           <span><b>{q.name}</b>{q.ft.toLocaleString()} ft</span><span className="track"><i style={{ left: `${(p.snow7.lo / top7) * 100}%`, right: `${100 - (p.snow7.hi / top7) * 100}%` }} /><u style={{ left: `${(p.snow7.mid / top7) * 100}%` }} /></span>
           <span className="val">{inches(p.snow7)}</span><span className="blue">Bluebird {midDay(b.date)} <b>{pct(b.pBluebird)}</b></span></Link>)}</div>
-        <p className="note">Snow from today through the next six days, with the middle run marked, then the next bluebird day, or the best odds of one. Towns show what falls as snow at town level.</p></div></section>
+        <p className="note">Seven-day range, middle run marked, then the best bluebird day.</p></div></section>
 
       <section className="band two"><div><h2>The snowpack today</h2>
         {site.snowpack ? <div className="pack">{site.snowpack.map((s) => <div key={s.name}><span><b>{s.name}</b>{s.ft.toLocaleString()} ft</span><span className="track"><i style={{ width: `${Math.min(100, (s.pct ?? 0) / 2)}%` }} /><u style={{ left: '50%' }} /></span><span className="val">{s.pct == null ? 'n/a' : `${s.pct}%`}</span><span>{s.depth == null ? '' : `${s.depth} in deep`}</span></div>)}</div> : <p>Snow sensors could not be reached.</p>}
-        <p className="note">Water in the snow against the median for the date (the mark). USDA SNOTEL sensors, last daily reading.</p></div>
-        <div><h2>{site.oni && site.oni.value >= 0.5 ? `El Niño is ${site.oni.value >= 2 ? 'very strong' : site.oni.value >= 1.5 ? 'strong' : 'active'}. That is not a promise of snow` : 'What El Niño has meant for Tahoe'}</h2>
+        <p className="note">Percent of normal for today’s date. The mark is normal.</p></div>
+        <div><h2>{site.oni && site.oni.value >= 0.5 ? `${site.oni.value >= 2 ? 'Very strong' : site.oni.value >= 1.5 ? 'Strong' : 'Active'} El Niño. No guarantees` : 'What El Niño has meant for Tahoe'}</h2>
         <div className="scatter" role="img" aria-label={`Peak Tahoe snowpack against El Niño strength for ${season.length} winters. Strong El Niño winters ranged from ${Math.min(...strong.map((s) => s.pct))} to ${Math.max(...strong.map((s) => s.pct))} percent of median.`}>
           <hr style={{ bottom: `${(100 / 240) * 100}%` }} /><span className="ax" style={{ bottom: `${(100 / 240) * 100}%` }}>Normal</span>
           {season.filter((s) => s.oni != null).map((s) => { const x = ((s.oni! + 2) / 5) * 100; return <i key={s.year} className={s.oni! >= 1.5 ? 'on' : ''} style={{ left: `${x}%`, bottom: `${(s.pct / 240) * 100}%` }}>{s.oni! >= 1.5 && <b>{s.year}</b>}</i>; })}
           {site.oni && <span className="here" style={{ left: `${Math.min(98, ((site.oni.value + 2) / 5) * 100)}%` }}>Now</span>}</div>
         <p className="ends"><span>La Niña winters</span><span>Strong El Niño winters</span></p>
-        <p className="note">Each dot is one winter since 1981: peak snowpack at up to 8 Tahoe sensors. The {strong.length} strong El Niño winters ran from {Math.min(...strong.map((s) => s.pct))}% to {Math.max(...strong.map((s) => s.pct))}% of median. NOAA index{site.oni ? `, latest ${site.oni.value.toFixed(1)}` : ''}.</p></div></section>
+        <p className="note">Each dot is a winter since 1981. Strong El Niños ran from {Math.min(...strong.map((s) => s.pct))}% to {Math.max(...strong.map((s) => s.pct))}% of normal snowpack.</p></div></section>
 
-      <section className="deep" id="accuracy"><div className="band"><h2>We check our work: the blend beat every model in {wins} of {acc.scores.length} tests</h2>
-        <p className="lede">Average miss against {6} Tahoe mountain sensors, {midDay(acc.from)} to {midDay(acc.to)}. Each forecast was scored using only what was known when it was made.</p>
-        <div className="scroll" tabIndex={0} role="region" aria-label="Accuracy table"><table><thead><tr><th>Forecast</th><th>Ahead</th><th>Our blend</th>{MODELS.map((m) => <th key={m.id}>{m.name}</th>)}</tr></thead><tbody>
+      <section className="deep" id="accuracy"><div className="band"><h2>Our blend beat every single model in {wins} of {acc.scores.length} tests</h2>
+        <p className="lede">Scored against six Tahoe mountain sensors.</p>
+        <details><summary>See every test, including the ones we lost</summary><div className="scroll" tabIndex={0} role="region" aria-label="Accuracy table"><table><thead><tr><th>Forecast</th><th>Ahead</th><th>Our blend</th>{MODELS.map((m) => <th key={m.id}>{m.name}</th>)}</tr></thead><tbody>
           {[...acc.scores].sort((a, b) => Object.keys(VAR).indexOf(a.v) - Object.keys(VAR).indexOf(b.v) || a.lead - b.lead).map((s) => { const best = Math.min(s.blend, ...Object.values(s.models)), dp = s.v === 'precip' ? 2 : 1, u = VAR[s.v][1]; return <tr key={s.v + s.lead}><th scope="row">{VAR[s.v][0]}</th><td>{s.lead} {s.lead === 1 ? 'day' : 'days'}</td>
             {[s.blend, ...MODELS.map((m) => s.models[m.id])].map((x, i) => <td key={i} className={x === best ? 'best' : ''}>{x == null ? 'n/a' : x.toFixed(dp) + u}</td>)}</tr>; })}</tbody></table></div>
-        <p className="note">Lowest miss in each row is highlighted, including where a single model beats us. This tests the weighting on each model’s main run. Bluebird odds and snow depth have not been scored yet.</p></div></section>
+        <p className="note">Average miss, {midDay(acc.from)} to {midDay(acc.to)}, using only what was known when each forecast was made. Best in each row is highlighted. This tests each model’s main run; bluebird odds and snow depth are not scored yet.</p></details></div></section>
 
       <footer><div className="band"><p className="logo">Tahoe Bluebird</p>
-        <p>Free, with no ads and no sign-up. A bluebird day here means almost no precipitation, under 30% cloud on average and area gusts under 30 mph.</p>
-        <p>Before you drive, check <a href="https://quickmap.dot.ca.gov/">Caltrans QuickMap</a> and <a href="https://www.nvroads.com/">Nevada roads</a>. Before you leave a resort boundary, read the <a href="https://www.sierraavalanchecenter.org/">Sierra Avalanche Center</a> forecast. This site is not an official warning source.</p>
+        <p>Free. No ads. No sign-up.</p><p className="note">Bluebird means dry, under 30% cloud and gusts under 30 mph.</p>
+        <p>Check <a href="https://quickmap.dot.ca.gov/">Caltrans QuickMap</a> or <a href="https://www.nvroads.com/">Nevada roads</a> before driving, and the <a href="https://www.sierraavalanchecenter.org/">Sierra Avalanche Center</a> before going out of bounds. This is not an official warning source.</p>
         <p className="note">Model data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) from ECMWF, NOAA, DWD and the Canadian Meteorological Centre. Warnings and stations from the National Weather Service. Snowpack from USDA NRCS. Forecast updated {clock(site.at)}. Not affiliated with any resort.</p></div></footer>
     </>
   );

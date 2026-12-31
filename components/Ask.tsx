@@ -29,7 +29,7 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
         <input id="q" value={text} onChange={(e) => setText(e.target.value)} maxLength={400} placeholder="Driving up Friday with kids. Good idea?" autoComplete="off" />
         {busy ? <button type="button" onClick={stop}>Stop</button> : <button disabled={!text.trim()}>Ask</button>}
       </form>
-      <p className="note">{perDay} questions a day. Answers are written by AI from this page’s data and can be wrong. Don’t rely on them for road or avalanche safety.</p>
+      <p className="note">AI answers can be wrong. Not for road or avalanche safety. {perDay} questions a day.</p>
     </div>
   );
 }
