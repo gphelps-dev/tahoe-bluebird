@@ -1,3 +1,4 @@
+import { TAHOE, zoneOf } from './zones.ts';
 // Pure forecast maths. No network, so it can be tested directly.
 export type ModelId = 'gfs' | 'ecmwf' | 'icon' | 'gem';
 export const MODELS: { id: ModelId; name: string; from: string }[] = [
@@ -130,7 +131,7 @@ export function scenarios(dates: string[], members: Member[], from = 3): Scenari
 }
 
 export type Ground = { station: string; name: string; ft: number; time: string; visMi: number | null; gustMph: number | null; windMph: number | null; tempF: number | null; text: string };
-export type Alert = { event: string; headline: string; ends: string | null; starts?: string | null; severity: string; instruction: string | null; tahoe: boolean; reno: boolean };
+export type Alert = { event: string; headline: string; ends: string | null; starts?: string | null; severity: string; instruction: string | null; zones: string[] };
 export type Verdict = { level: 'yes' | 'ridges' | 'no' | 'unknown'; title: string; why: string };
 /** NWS calls it blizzard conditions when snow cuts visibility below 1/4 mile with 35 mph wind. */
 export function whiteout(ground: Ground[], alerts: Alert[] | null, now: number): Verdict {
@@ -141,12 +142,13 @@ export function whiteout(ground: Ground[], alerts: Alert[] | null, now: number):
   if (worst && worst.visMi! <= 0.25) return { level: 'yes', title: `Whiteout at ${worst.name}`, why: `${seen} That is at or below the quarter-mile blizzard threshold.` };
   if (warned) return { level: 'ridges', title: worst ? 'Not a whiteout in the valleys. Assume one up high.' : 'Assume a whiteout up high', why: `${seen} A ${warned.event} is in effect, and no ridge station measures visibility.` };
   if (!worst) return { level: 'unknown', title: 'No fresh visibility reading', why: seen + (alerts ? '' : ' Warnings could not be loaded either.') };
-  return { level: 'no', title: worst.visMi! < 3 ? 'Not a whiteout, but visibility is poor' : 'No whiteout', why: seen + (alerts ? '' : ' Warnings could not be loaded, so check weather.gov.') };
+  if (!alerts) return { level: 'unknown', title: 'Can’t rule out a whiteout', why: `${seen} Official warnings could not be loaded, so check weather.gov.` };
+  return { level: 'no', title: worst.visMi! < 3 ? 'Not a whiteout, but visibility is poor' : 'No whiteout at our sensors', why: `${seen} No sensor measures the ridges.` };
 }
-/** Reno has its own airport sensor and its own warning zone. */
+/** Warnings for one place, or for 'tahoe' as a whole. Avalanche warnings are issued for the whole basin, so every Tahoe place shows them. */
 export function localTo<A extends Alert>(id: string, ground: Ground[], alerts: A[] | null) {
   const reno = id === 'reno';
-  return { ground: ground.filter((g) => (g.station === 'KRNO') === reno), alerts: alerts?.filter((a) => (reno ? a.reno : a.tahoe)) ?? null };
+  return { ground: ground.filter((g) => (g.station === 'KRNO') === reno), alerts: alerts?.filter((a) => a.zones.some((z) => (id === 'tahoe' ? TAHOE.includes(z) : z === zoneOf(id))) || (!reno && /avalanche/i.test(a.event) && a.zones.some((z) => TAHOE.includes(z)))) ?? null };
 }
 export function fmtVis(mi: number): string {
   if (mi >= 9.5) return '10 miles or more';

@@ -4,7 +4,7 @@ import { checkReports, claim } from './check.ts';
 import { parseFeed } from './sources.ts';
 const now = Date.parse('2026-12-31T05:00:00Z');
 const g = (visMi: number | null, gustMph: number | null, mins = 10, text = '') => ({ station: 'K' + visMi + gustMph, name: 'Truckee Airport', ft: 5900, time: new Date(now - mins * 6e4).toISOString(), visMi, gustMph, windMph: null, tempF: 30, text });
-const al = (event: string, starts: string | null = null) => [{ event, headline: '', ends: null, starts, severity: '', instruction: null, tahoe: true, reno: false }];
+const al = (event: string, starts: string | null = null) => [{ event, headline: '', ends: null, starts, severity: '', instruction: null, zones: ['CAZ072'] }];
 const h = (title: string, hrs = 1) => ({ source: 'Paper', title, url: 'https://x.test/a', at: new Date(now - hrs * 3600e3).toISOString() });
 const run = (o: object) => checkReports({ ground: [g(1, 20), g(1.25, 15)], alerts: [], place: 'at Northstar', news: null, now, ...o });
 test('a blizzard warning is held to the official definition', () => {

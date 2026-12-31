@@ -9,7 +9,7 @@ export const ROADS = [
 /** Roads that only matter on the Bay side of the drive. */
 const BAY = [{ id: '580', name: 'I-580', over: 'Altamont Pass' }, { id: '205', name: 'I-205', over: 'Tracy' }, { id: '5', name: 'I-5', over: 'Tracy to Stockton' }];
 /** Counties each road crosses between the Bay and the foothills. */
-const LOW: Record<string, string> = { '80': 'San Francisco|Alameda|Contra Costa|Solano|Yolo|Sacramento', '50': 'Yolo|Sacramento', '88': 'San Joaquin', '580': 'Alameda|San Joaquin', '205': 'Alameda|San Joaquin', '5': 'San Joaquin' };
+const LOW: Record<string, string> = { '80': 'San Francisco|Alameda|Contra Costa|Solano|Napa|Yolo|Sacramento', '50': 'Yolo|Sacramento', '88': 'San Joaquin', '580': 'Alameda|San Joaquin', '205': 'Alameda|San Joaquin', '5': 'San Joaquin' };
 /** Ways to drive between the Bay and Tahoe, then the last stretch to the lake. `at` is where we read the weather. */
 export type Drive = { id: string; name: string; over: string; bay: string[]; at: string; near: string; last?: true };
 export const DRIVES: Drive[] = [
@@ -27,24 +27,33 @@ export const facing = (id: string, list: Notice[], way: Way) => list.filter((n) 
 export const placeOf = (n: Notice) => (n.dir ? `${n.dir[0].toUpperCase()}${n.dir.slice(1)}bound, ${n.where[0].toLowerCase() === 'a' && /^at /i.test(n.where) ? 'at' + n.where.slice(2) : n.where}` : n.where);
 /** The California highways people use to reach each place. An empty list means the route is on Nevada roads. */
 export const ROUTES: Record<string, string[]> = { northstar: ['80', '267'], palisades: ['80', '89'], 'sugar-bowl': ['80'], 'mt-rose': [], heavenly: ['50'], sierra: ['50'], kirkwood: ['88'], 'donner-pass': ['80'], truckee: ['80', '89', '267'], 'tahoe-city': ['80', '89', '28'], 'south-lake': ['50', '89'], reno: ['80'] };
-const NEAR = /\((?:[^()]*\W)?(Placer|Nevada|El Dorado|Alpine|Amador|Washoe|Sierra)\b[^()]*Co\)/i, ANY = /\([^()]*\bCo\)/i;
+/** True when the text names one of these counties, as in "(Placer Co)" or "the Yolo/Napa Co Line". */
+const inCounty = (names: string) => new RegExp(`\\b(${names})(?:\\s*(?:[/,&-]|\\band\\b)\\s*[A-Z][A-Za-z ]{2,20}?)*\\s+Co\\b`, 'i');
+const NEAR = inCounty('Placer|Nevada|El Dorado|Alpine|Amador|Washoe|Sierra'), ANY = /\bCo\b/;
 const rank: Level[] = ['closed', 'chains', 'slow', 'clear'];
 
-function read(text: string): Notice | null {
-  // Truck rules and lane or ramp work do not decide whether a skier can get through.
-  if (/please research chain control/i.test(text)) return null;
-  if (/tractor|semi-?trailer|\btrucks?\b|big rigs?/i.test(text) && !/all (other )?(vehicles|traffic)/i.test(text)) return null;
-  if (/for campers, trailers/i.test(text) && !/closed/i.test(text)) return null;
-  const partial = /\b(lanes?|ramps?|shoulder)\b[^-]*\bclosed\b/i.test(text), closed = !partial && /\bclosed\b/i.test(text);
-  const chains = /chains?\b[^-]*\brequired/i.test(text);
+/** When wording is not understood, it is shown as an advisory. Only a line that is clearly just for big trucks is left out. */
+function read(raw: string): Notice | null {
+  const text = raw.replace(/please research chain control.*?(quickmap\.dot\.ca\.gov|$)/i, '').trim(); if (!text) return null;
+  // The reason is judged apart from the rule: "closed due to a truck accident" closes the road to everyone.
+  const parts = text.split(/\s-\s/), rule = parts.filter((p) => !/^\s*due to/i.test(p)).join(' - ').replace(/\bdue to\b.*$/i, '');
+  const everyone = /\ball (other )?(vehicles|traffic|motorists)\b|\bmotorists\b/i.test(rule), first = parts[0].replace(/\bdue to\b.*$/i, '');
+  if (!everyone && /tractor|semi-?trailers?|\btrucks?\b|big rigs?|permit loads/i.test(first)) return null;
+  const every = /\b(all|both|(east|west|north|south)bound)\s+(\w+\s+)?lanes\b[^-]*\bclosed\b/i.test(rule);
+  const partial = !every && /\b(lanes?|ramps?|shoulder)\b[^-]*\b(closed|closure)\b/i.test(rule);
+  const shut = !partial && /\bclosed\b|\b(full|road|highway) closure\b|\bimpassable\b/i.test(rule), pilot = /(1|one)-way|controlled|intermittent|periodic|\d+[- ]min/i.test(rule);
+  const back = /turn(ed|ing)? (around|back)/i.test(rule), held = !pilot && /\b(held|holding|stopped)\b/i.test(rule), closed = shut || back || held;
+  const carry = /in their possession|must (have|carry)[^-]*chains/i.test(rule), chains = carry || /chains?\b[^-]*\b(required|mandatory|in effect)|chain controls?\b/i.test(rule);
   const level: Level = closed ? 'closed' : chains ? 'chains' : 'slow';
-  const what = closed ? 'Closed' : !chains ? (/\bfog\b/i.test(text) ? 'Fog advisory' : /wind/i.test(text) ? 'Wind advisory' : /(1|one)-way|controlled|held|holding|delay/i.test(text) ? 'Delays' : partial ? 'Lane closed' : 'Advisory')
-    : /chains or (snow tires|traction)/i.test(text) ? 'Chains or snow tires' : /except (4|four)/i.test(text) ? 'Chains, or 4WD with snow tires' : 'Chains on every vehicle';
-  const clean = text.replace(/\*\*For \w+ Traffic:\s*/i, '').replace(/\s*\([^()]*\bCo\)/gi, '').replace(/(^|\s)\/([^/]+)\/(?=\s|$)/g, ' ($2)');
-  const [head, ...tail] = clean.split(/\s-\s/);
-  const where = (head.match(/\b(?:from|at|between)\s+(?!all\b)(.+)$/i)?.[0] ?? head).replace(/^from (the )?/i, '').replace(/\bthe (Nevada State Line|Jct)/gi, '$1').replace(/\bJct( of)?\b/g, 'junction$1').replace(/\s+([),])/g, '$1').replace(/\s+/g, ' ').trim();
-  const dir = text.match(/\*\*For (\w+)bound Traffic/i)?.[1].toLowerCase() as Notice['dir'];
-  return { ...(dir && { dir }), level, what, where: where[0].toUpperCase() + where.slice(1), why: tail.map((t) => t.trim()).find((t) => /^due to/i.test(t))?.toLowerCase() ?? '' };
+  const what = shut ? 'Closed' : back ? 'Traffic turned back' : held ? 'Traffic held' : !chains ? (/\bfog\b/i.test(rule) ? 'Fog advisory' : /wind/i.test(rule) ? 'High wind advisory' : pilot || /delay/i.test(rule) ? 'Delays' : partial ? 'Lane closed' : 'Advisory')
+    : carry ? 'Must carry chains' : /chains or (snow tires|traction)/i.test(rule) ? 'Chains or snow tires' : /except (4|four)/i.test(rule) ? 'Chains, or 4WD with snow tires' : 'Chains on every vehicle';
+  const clean = text.replace(/\*\*For \w+ Traffic:\s*/i, '').replace(/\s*\([^()]*\bCo\)/gi, '').replace(/(^|\s)\/([^/]+)\/(?=\s|$)/g, ' ($2)').split(/\s-\s/);
+  const PLACED = /\b(?:from|at|between)\s+(?!all\b)(.+)$/i, head = (shut && clean.find((p) => /clos(ed|ure)/i.test(p) && PLACED.test(p))) || clean.find((p) => PLACED.test(p) && !/^due to/i.test(p)) || clean[0];
+  const where = (head.match(PLACED)?.[0] ?? head).replace(/\s*\bdue to\b.*$/i, '').replace(/^from (the )?/i, '').replace(/\bthe (Nevada State Line|Jct)/gi, '$1').replace(/\bJct( of)?\b/g, 'junction$1').replace(/\s+([),])/g, '$1').replace(/\s+/g, ' ').trim() || 'See QuickMap';
+  const said = [...new Set([...rule.replace(/\*\*For/i, '').matchAll(/\b(east|west|north|south)bound\b/gi)].map((m) => m[1].toLowerCase()))];
+  const dir = (text.match(/\*\*For (\w+)bound Traffic/i)?.[1].toLowerCase() ?? (said.length === 1 ? said[0] : undefined)) as Notice['dir'];
+  const why = text.match(/\bdue to\b.*?(?=\s-\s|$)/i)?.[0].trim().toLowerCase() ?? (/campers, trailers/i.test(rule) ? 'not recommended for campers or trailers' : '');
+  return { ...(dir && { dir }), level, what, where: where[0].toUpperCase() + where.slice(1), why };
 }
 /** Turns "December 30th, 2026 at 09:29 PM", which is Pacific time, into an instant. */
 export function reportTime(html: string): string | null {
@@ -55,20 +64,20 @@ export function reportTime(html: string): string | null {
 export function parseRoad(html: string, id: string, name: string): Road | null {
   const at = reportTime(html), body = html.slice(html.search(/latest reported as of/i)).split(/<hr/i)[0];
   if (!at || !new RegExp(`<h3>[^<]*\\b${id}\\s*</h3>`).test(body)) return null;
-  const lines = [...body.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => m[1].replace(/<strong>[\s\S]*?<\/strong>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const lines = [...body.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => m[1].replace(/<strong>\s*\[[^\]]*\]\s*<\/strong>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
   if (!lines.length) return null; // Nothing understood is not the same as nothing wrong.
   const collect = (keep: (l: string) => boolean) => {
     const seen = new Map<string, Notice>();
     for (const l of lines) {
-      const n = !/no traffic restrictions/i.test(l) && keep(l) ? read(l) : null; if (!n) continue;
+      const n = !(/no traffic restrictions/i.test(l) && !/closed|chains/i.test(l)) && keep(l) ? read(l) : null; if (!n) continue;
       const k = n.what + n.where.toLowerCase().split(' to ').sort().join(), was = seen.get(k);
       if (!was) seen.set(k, n); else if (was.dir !== n.dir) delete was.dir; // the same notice both ways applies to everyone
     }
     return [...seen.values()].sort((a, b) => rank.indexOf(a.level) - rank.indexOf(b.level));
   };
   const near = (l: string) => NEAR.test(l) || !ANY.test(l), notices = collect(near);
-  const valley = LOW[id] && new RegExp(`\\((?:[^()]*\\W)?(${LOW[id]})\\b[^()]*Co\\)`, 'i');
-  return { id, name, at, level: notices[0]?.level ?? 'clear', notices, low: valley ? collect((l) => !near(l) && valley.test(l)) : [] };
+  const bayOnly = BAY.some((x) => x.id === id), valley = LOW[id] && inCounty(LOW[id]); // a Bay road line with no county is shown, not guessed away
+  return { id, name, at, level: notices[0]?.level ?? 'clear', notices, low: valley ? collect((l) => bayOnly ? valley.test(l) || !ANY.test(l) : !near(l) && valley.test(l)) : [] };
 }
 export async function fetchRoads(): Promise<(Road | null)[]> {
   const r = await Promise.allSettled([...ROADS, ...BAY].map(async (x) => { const res = await fetch(`https://roads.dot.ca.gov/roadscell.php?roadnumber=${x.id}`, { headers: { 'User-Agent': 'tahoe-weather-site' }, cache: 'no-store', signal: AbortSignal.timeout(12_000) }); if (!res.ok) throw new Error(`road ${x.id} ${res.status}`); return parseRoad(await res.text(), x.id, x.name); }));
@@ -78,7 +87,9 @@ export async function fetchRoads(): Promise<(Road | null)[]> {
 }
 /** Reports older than 90 minutes are treated as missing. */
 export const fresh = (all: (Road | null)[] | null, id: string, now: number): Road | null => { const r = all?.find((y) => y?.id === id) ?? null; return r && now - Date.parse(r.at) < 90 * 6e4 ? r : null; };
-export const current = (all: (Road | null)[] | null, now: number) => ROADS.map((x) => ({ ...x, road: fresh(all, x.id, now) }));
+/** A closure at the valley end still stops the drive, so it counts here too. */
+const whole = (r: Road | null): Road | null => { const shut = r?.low?.filter((n) => n.level === 'closed') ?? []; return r && shut.length ? { ...r, level: 'closed', notices: [...r.notices.filter((n) => n.level === 'closed'), ...shut, ...r.notices.filter((n) => n.level !== 'closed')] } : r; };
+export const current = (all: (Road | null)[] | null, now: number) => ROADS.map((x) => ({ ...x, road: whole(fresh(all, x.id, now)) }));
 export const bayName = (id: string) => [...ROADS, ...BAY].find((x) => x.id === id)!.name;
 /** One line for the top of the page. */
 export function roadSummary(place: string, all: (Road | null)[] | null, now: number): string {

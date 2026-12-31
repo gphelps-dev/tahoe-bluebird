@@ -4,7 +4,7 @@ import { DefaultChatTransport } from 'ai';
 import { useEffect, useRef, useState } from 'react';
 import type { AssistantMessage } from '@/lib/agent';
 const STARTERS = ['Which day should I ski this week?', 'What are the roads like right now?', 'Which resort gets the most snow next?'];
-const DOING: Record<string, string> = { forecast: 'Reading the 14-day forecast', compare_places: 'Comparing the mountains', right_now: 'Checking live sensors', season_pattern: 'Checking the snowpack', model_accuracy: 'Checking model accuracy' };
+const DOING: Record<string, string> = { forecast: 'Reading the 14-day forecast', compare_places: 'Comparing the mountains', right_now: 'Checking live sensors', typical_conditions: 'Checking past years', season_pattern: 'Checking the snowpack', model_accuracy: 'Checking model accuracy' };
 
 export default function Ask({ place, perDay }: { place: string; perDay: number }) {
   const [text, setText] = useState('');
@@ -40,7 +40,7 @@ export default function Ask({ place, perDay }: { place: string; perDay: number }
         <textarea id="q" ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(text); } }} maxLength={400} placeholder="Is Friday good to drive?" autoComplete="off" enterKeyHint="send" />
         {busy ? <button type="button" onClick={stop}>Stop</button> : <button disabled={!text.trim()}>Ask</button>}
       </form>
-      <p className="note">AI answers can be wrong. Not for road or avalanche safety. {perDay} questions a day.</p>
+      <p className="note">AI answers can be wrong. Never use them to decide if a road or slope is safe. {perDay} questions a day.</p>
     </div>
   );
 }

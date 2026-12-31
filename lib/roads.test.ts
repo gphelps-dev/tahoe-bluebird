@@ -33,9 +33,9 @@ test('report times are Pacific, summer and winter', () => {
   assert.equal(reportTime('as of Thursday, July 1st, 2027 at 12:05 AM'), '2027-07-01T07:05:00.000Z');
 });
 test('every place has a route', () => { for (const p of PLACES) assert.ok(ROUTES[p.id], p.id); });
-test('slashes inside place names survive, and camper-only wind notices are left out', () => {
+test('slashes inside place names survive, and high wind is shown, not hidden', () => {
   assert.equal(parseRoad(page('SR 89', R2 + 'Prosser Dam Rd /in Truckee/ (Nevada Co) to the Sierra/Plumas Co Line'), '89', 'CA-89')!.notices[0].where, 'Prosser Dam Rd (in Truckee) to the Sierra/Plumas Co Line');
-  assert.equal(parseRoad(page('I 80', 'A high wind advisory is in effect from X to Y - Travel is not recommended for campers, trailers, or permit loads'), '80', 'I-80')!.level, 'clear');
+  assert.equal(parseRoad(page('I 80', 'A high wind advisory is in effect from X to Y - Travel is not recommended for campers, trailers, or permit loads'), '80', 'I-80')!.notices[0].what, 'High wind advisory');
 });
 test('direction: one-way notices are kept apart, both-way notices apply to everyone', () => {
   const r = parseRoad(page('I 80', '**For Westbound Traffic: Is closed at Colfax (Placer Co)', '**For Eastbound Traffic: ' + R2 + 'Baxter (Placer Co) to Truckee (Nevada Co)', '**For Westbound Traffic: ' + R2 + 'Truckee (Nevada Co) to Baxter (Placer Co)', 'There is a dense fog advisory in effect at Vallejo (Solano Co)', 'Is closed at Winnemucca (Humboldt Co)'), '80', 'I-80')!;
@@ -43,3 +43,17 @@ test('direction: one-way notices are kept apart, both-way notices apply to every
   assert.equal(placeOf(r.notices[0]), 'Westbound, at Colfax'); assert.deepEqual(r.low!.map((n) => n.where), ['At Vallejo']);
 });
 test('every drive reads weather from a real place', () => { for (const d of DRIVES) assert.ok(PLACES.some((p) => p.id === d.at), d.id); });
+test('safety: no wording that stops cars is ever hidden or softened', () => {
+  const one = (t: string) => parseRoad(page('I 80', t), '80', 'I-80')!.notices[0];
+  for (const t of ['Is closed from Colfax (Placer Co) to the Nevada State Line - Due to an overturned big rig', 'Is closed at Donner Summit (Nevada Co) due to multiple truck accidents', 'All lanes are closed at Truckee (Nevada Co) - Due to an accident', 'Eastbound lanes are closed at Colfax (Placer Co)', 'Both lanes are closed at Kingvale (Nevada Co)', 'Is closed to all traffic except trucks at Colfax (Placer Co)', 'Traffic is being held at Applegate (Placer Co) - Due to trucks blocking the road', 'Eastbound traffic is being turned around at Colfax (Placer Co)', 'Travel is not recommended for campers, trailers - road is closed at Nyack (Placer Co)', 'Full closure at Nyack (Placer Co)', 'Is closed at Nyack', '<strong>Is closed at Nyack (Placer Co)</strong>']) assert.equal(one(t)?.level, 'closed', t);
+  assert.equal(one('Chains are required on all vehicles from Colfax to Truckee (Nevada Co) Please research chain control locations as Caltrans is updating').what, 'Chains on every vehicle');
+  assert.equal(one('Chain controls are in effect at Nyack (Placer Co)').level, 'chains'); assert.equal(one('Something nobody has written before at Nyack (Placer Co)').level, 'slow');
+  assert.equal(one('Is closed at Donner Summit (Nevada Co) due to truck accidents').where, 'At Donner Summit'); assert.equal(one('Travel is not recommended for campers, trailers - road is closed at Nyack (Placer Co)').where, 'At Nyack');
+  assert.equal(one('1-way controlled traffic at Nyack (Placer Co) from 8 am - Expect 20-minute delays').level, 'slow');
+});
+test('safety: a closure in the valley still counts, and Bay roads without a county are shown', () => {
+  const r = parseRoad(page('I 80', 'Is closed at Vallejo (Solano Co)'), '80', 'I-80')!;
+  assert.equal(roadSummary('donner-pass', [r], now), 'Closure on I-80');
+  assert.equal(parseRoad(page('I 580', 'Is closed at the Altamont'), '580', 'I-580')!.low![0].level, 'closed');
+  assert.equal(parseRoad(page('I 5', 'Is closed from Fort Tejon to the Jct of SR 99 (Kern Co)'), '5', 'I-5')!.low!.length, 0);
+});

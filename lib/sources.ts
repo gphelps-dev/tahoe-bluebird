@@ -1,3 +1,4 @@
+import { ZONES } from './zones.ts';
 import { PLACES, TZ } from './places.ts';
 import type { Alert, Ground, Member, ModelId } from './engine.ts';
 
@@ -76,11 +77,13 @@ export async function fetchGround(): Promise<Ground[]> {
   return r.flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []));
 }
 export async function fetchAlerts(): Promise<Alert[]> {
-  const d = await json<{ features: { properties: Record<string, string | null> & { geocode?: { UGC?: string[] } } }[] }>('https://api.weather.gov/alerts/active?zone=CAZ072,NVZ002,NVZ003', { headers: UA, cache: 'no-store' });
+  const d = await json<{ features: { properties: Record<string, string | null> & { geocode?: { UGC?: string[] } } }[] }>(`https://api.weather.gov/alerts/active?zone=${ZONES.join()}`, { headers: UA, cache: 'no-store' });
   const by = new Map<string, Alert>();
   for (const { properties: p } of d.features) {
-    const z = p.geocode?.UGC ?? [], tahoe = z.includes('CAZ072') || z.includes('NVZ002'), reno = z.includes('NVZ003'), old = by.get(`${p.event}|${p.ends}`);
-    if (old) { old.tahoe ||= tahoe; old.reno ||= reno; } else by.set(`${p.event}|${p.ends}`, { event: p.event!, headline: p.headline ?? '', ends: p.ends ?? p.expires ?? null, starts: p.onset ?? null, severity: p.severity ?? '', instruction: p.instruction ?? null, tahoe, reno });
+    if (/^(test|cancel)/i.test(p.status ?? '') || /cancel/i.test(p.messageType ?? '')) continue;
+    const zones = (p.geocode?.UGC ?? []).filter((z) => ZONES.includes(z)), ends = p.ends ?? null, old = by.get(`${p.event}|${p.ends}`);
+    // The end time is only the event's own. `expires` is when the notice is next reissued, not when the danger passes.
+    if (old) old.zones = [...new Set([...old.zones, ...zones])]; else by.set(`${p.event}|${p.ends}`, { event: p.event!, headline: p.headline ?? '', ends, starts: p.onset ?? null, severity: p.severity ?? '', instruction: p.instruction ?? null, zones });
   }
   return [...by.values()];
 }

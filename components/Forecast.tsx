@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { Briefing } from '@/lib/agent';
+import { warned, type Briefing } from '@/lib/agent';
 import type { Site } from '@/lib/data';
 import { answers, schema } from '@/lib/answers';
 import { checkReports } from '@/lib/check';
@@ -7,11 +7,13 @@ import { MODELS, fmtVis, localTo, nextBluebird, whiteout } from '@/lib/engine';
 import { clock, inches, longDay, midDay, pct, sky, weekday } from '@/lib/format';
 import { QUESTIONS_PER_DAY } from '@/lib/limit';
 import { ROUTES, current, placeOf, roadSummary } from '@/lib/roads';
+import { nextSnow } from '@/lib/official';
 import { PLACES, pathFor } from '@/lib/places';
 import typical from '@/lib/typical.json';
 import type { Typical } from '@/lib/calendar';
 import Ask from './Ask';
 import Calendar from './Calendar';
+import Caution from './Caution';
 import Help from './Help';
 import Places from './Places';
 import Ridge from './Ridge';
@@ -20,8 +22,10 @@ import Skies from './Skies';
 const VAR = { tmax: ['Daytime high', '°F'], tmin: ['Overnight low', '°F'], precip: ['Rain and snow water', ' in'] } as const;
 const until = (iso: string | null) => (iso ? ` until ${new Date(iso).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric' })}` : '');
 
-export default function Forecast({ site: all, briefing, id }: { site: Site; briefing: Briefing | null; id: string }) {
+export default function Forecast({ site: all, briefing: written, id }: { site: Site; briefing: Briefing | null; id: string }) {
   const site = { ...all, ...localTo(id, all.ground, all.alerts) };
+  const briefing = written && Date.now() - Date.parse(written.at) < 26 * 3600e3 ? written : null; // weekday advice goes stale after a day
+  const changed = !!briefing && !!all.alerts && warned(all).join() !== briefing.warnings.join(), hoursOld = Math.floor((Date.now() - Date.parse(all.at)) / 3600e3);
   const k = PLACES.findIndex((p) => p.id === id), place = PLACES[k], f = site.places[k], { days } = f;
   const where = `${place.kind === 'town' ? 'in' : 'at'} ${place.name}`;
   const next = nextBluebird(days), v = whiteout(site.ground, site.alerts, Date.now());
@@ -37,13 +41,15 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
   const nevadaRow = <li key="nv"><span className="road"><b>Nevada roads</b>Mt. Rose Highway, east shore, Reno</span><div><p>We have no live feed for these yet. <a href="https://www.nvroads.com/">Check nvroads.com</a></p></div></li>;
   const usual = (typical as unknown as Record<string, Typical[] | undefined>)[id];
   const qa = answers(all, id, Date.now());
+  const nws = site.official?.[id], ours = (n: number) => site.hourly?.[k]?.slice(0, n).reduce((a, b) => a + b.snow, 0) ?? null;
   const hourly = site.hourly?.[k], hMax = Math.max(1, ...(hourly ?? []).map((b) => b.snow + b.rain * 10));
   const acc = site.accuracy, wins = acc.scores.filter((s) => s.blend < Math.min(...Object.values(s.models))).length;
   const top7 = Math.max(1, ...site.places.map((p) => p.snow7.hi));
   return (
     <>
-      {!!site.alerts?.length && <a className="alerts" href="https://forecast.weather.gov/MapClick.php?lat=39.17&lon=-120.14">{site.alerts.map((a) => <span key={a.headline}><b>{a.event}</b>{until(a.ends)}</span>)}</a>}
+      {!!site.alerts?.length && <a className="alerts" href={`https://forecast.weather.gov/MapClick.php?lat=${place.lat}&lon=${place.lon}`}>{site.alerts.map((a) => <span key={a.event + a.ends}><b>{a.event}</b>{until(a.ends)}</span>)}</a>}
       {site.alerts === null && <a className="alerts" href="https://www.weather.gov/rev/"><span>Official warnings could not be loaded. Check weather.gov/rev.</span></a>}
+      {hoursOld >= 6 && <p className="alerts">This snow forecast is {hoursOld} hours old. A weather source is not answering.</p>}
       <Skies key={id} days={days} first={next.likely ? days.indexOf(next.day) : 0} sky={`linear-gradient(to bottom, rgb(5 20 50 / .32), transparent 62%), linear-gradient(90deg, ${grad})`} header={<header className="hero">
         <div className="bar">
           <Link className="logo" href="/">Tahoe Bluebird</Link>
@@ -60,7 +66,7 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
             <a href="#day"><span>{next.likely ? 'Next bluebird day' : 'Best bluebird odds'}</span><b>{midDay(next.day.date)}, {pct(next.day.pBluebird)}</b></a>
           </div>
         </div>
-        <p className="key">Snow and bluebird odds, next 14 days</p>
+        <p className="key">Snow and bluebird odds, next 14 days. <a href="#disclaimer">Not for safety decisions</a></p>
       </header>}><Ridge /></Skies>
       {usual && <Calendar key={`cal-${id}`} days={days} usual={usual} where={where} />}
 
@@ -72,17 +78,17 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
         {!!checks.length && <div className="checks"><h3>{clash ? `${clash} ${clash === 1 ? 'report conflicts' : 'reports conflict'} with live sensors` : 'No conflicts with live sensors'}</h3>
           <ul>{checks.map((c) => <li key={c.who + c.says} className={c.result}><b>{c.who}</b><span>{c.url ? <a href={c.url}>{c.says}</a> : c.says}</span><span>{c.sensors}</span><em>{c.warning && c.result === 'conflict' ? 'Not in valleys' : { match: 'Matches', conflict: 'Conflicts', unknown: 'Can’t confirm', none: 'No claim' }[c.result]}</em></li>)}</ul>
           <p className="note">Not an all-clear. Official warnings still stand, and no sensor here can see the ridges.</p></div>}
-        {hourly && <div className="hours"><h3>Next 48 hours {where}</h3><div className="scroll" tabIndex={0} role="region" aria-label="Next 48 hours"><ol>{hourly.map((b, i) => { const [d, t] = b.time.split('T'), h = Number(t.slice(0, 2)); return <li key={b.time}>
+        {hourly && <div className="hours"><h3>Next 48 hours {where}</h3>{nws ? <p>National Weather Service: {nextSnow(null, nws.d2)}. This hourly model: {nextSnow(ours(16), null)}.{Math.abs(nws.d2 - ours(16)!) >= 4 && Math.max(nws.d2, ours(16)!) > 1.5 * Math.min(nws.d2, ours(16)!) && <b> They disagree, so plan for the higher one.</b>}</p> : <p>One model only. The Weather Service snowfall forecast could not be loaded.</p>}<div className="scroll" tabIndex={0} role="region" aria-label="Next 48 hours"><ol>{hourly.map((b, i) => { const [d, t] = b.time.split('T'), h = Number(t.slice(0, 2)); return <li key={b.time}>
           <span className="when"><b>{i === 0 || h < 3 ? weekday(d) : ''}</b>{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</span>
           <span className="col"><i style={{ height: `${((b.snow + b.rain * 10) / hMax) * 100}%` }} className={b.rain * 10 > b.snow ? 'rain' : ''} /></span>
-          <b>{b.rain * 10 > b.snow ? `${b.rain.toFixed(1)} rain` : b.snow < 0.1 ? '0 in' : `${b.snow.toFixed(1)} in`}</b><span>{Math.round(b.temp)}°</span><span>{Math.round(b.gust)} mph</span><span>{(Math.round(b.freezing / 100) / 10).toFixed(1)}k ft</span></li>; })}</ol></div><p className="note">Every three hours: snow or rain, temperature, gusts, freezing level.</p></div>}
+          <b>{b.rain * 10 > b.snow ? `${b.rain.toFixed(1)} rain` : b.snow < 0.1 ? '0 in' : `${b.snow.toFixed(1)} in`}</b><span>{Math.round(b.temp)}°</span><span>{Math.round(b.gust)} mph</span><span>{(Math.round(b.freezing / 100) / 10).toFixed(1)}k ft</span></li>; })}</ol></div><p className="note">Every three hours, from one model: snow or rain, temperature, gusts, freezing level.</p></div>}
       </div></section>
 
       <section className="band" id="roads"><h2>Driving to {place.name}</h2>
         <p className="lede">{roadSummary(id, site.roads, Date.now())}.</p>
         <ul className="roads">{mine.map(roadRow)}{(nevada || !mine.length) && nevadaRow}</ul>
         <details><summary>Other Tahoe roads{shut > 0 && `, ${shut} with closures`}</summary><ul className="roads">{others.map(roadRow)}{!nevada && nevadaRow}</ul></details>
-        <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> before you leave. <Link href="/driving">Plan the whole drive</Link>.</p>
+        <p className="note">{asOf ? `Caltrans report, ${clock(asOf)}. ` : ''}No restrictions reported does not mean safe. Check <a href="https://quickmap.dot.ca.gov/">QuickMap</a> right before you leave. <Link href="/driving">Plan the whole drive</Link>.</p>
         <Help /></section>
 
       <section className="deep" id="outlook"><div className={briefing ? 'band two' : 'band'}>
@@ -91,6 +97,7 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
             <h2>{briefing.headline}</h2><p className="lede">{briefing.outlook}</p>
             <ul>{briefing.calls.map((c) => <li key={c.when + c.call}><b>{c.when}</b><span>{c.call}</span></li>)}</ul>
             <details><summary>Why we think so</summary><p>{briefing.conflict}</p><p>{briefing.watch}</p></details>
+            {changed && <p><b>Official warnings have changed since this was written. Go by the warnings.</b></p>}
             <p className="note">AI forecaster, {clock(briefing.at)}. Confidence: {briefing.confidence}.</p>
           </> : <>
             <h2>What the official forecasters say</h2>
@@ -130,10 +137,10 @@ export default function Forecast({ site: all, briefing, id }: { site: Site; brie
         {qa.map((x) => <details key={x.q}><summary><h3>{x.q}</h3></summary><p>{x.a}</p></details>)}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema(all, id, qa)).replace(/</g, '\\u003c') }} /></section>
 
+      <div className="band"><Caution /></div>
       <footer><div className="band"><p className="logo">Tahoe Bluebird</p>
         <p>Free. No ads. No sign-up.</p><p className="note">Bluebird means dry, under 30% cloud and gusts under 30 mph.</p>
-        <p>Check <a href="https://quickmap.dot.ca.gov/">Caltrans QuickMap</a> or <a href="https://www.nvroads.com/">Nevada roads</a> before driving, and the <a href="https://www.sierraavalanchecenter.org/">Sierra Avalanche Center</a> before going out of bounds. This is not an official warning source.</p>
-        <p className="note">Model data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) from ECMWF, NOAA, DWD and the Canadian Meteorological Centre. Warnings and stations from the National Weather Service. Snowpack from USDA NRCS. Forecast updated {clock(site.at)}. Not affiliated with any resort.</p></div></footer>
+        <p className="note">Model data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0) from ECMWF, NOAA, DWD and the Canadian Meteorological Centre. Warnings and stations from the National Weather Service. Snowpack from USDA NRCS. Forecast updated {clock(site.at)}.</p></div></footer>
     </>
   );
 }

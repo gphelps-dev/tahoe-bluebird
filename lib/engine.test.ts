@@ -37,7 +37,7 @@ test('scenario shares sum to 1 and separate wet from dry', () => {
   near(s.reduce((a, x) => a + x.share, 0), 1); assert.equal(s.at(-1)!.snow > s[0].snow || s[0].snow > s.at(-1)!.snow, true);
 });
 const g = (visMi: number | null, minsAgo = 10) => ({ station: 'KTVL', name: 'South Lake Tahoe Airport', ft: 6255, time: new Date(1e12 - minsAgo * 6e4).toISOString(), visMi, gustMph: null, windMph: null, tempF: null, text: '' });
-const bw = [{ event: 'Blizzard Warning', headline: '', ends: null, severity: '', instruction: null, tahoe: true, reno: false }];
+const bw = [{ event: 'Blizzard Warning', headline: '', ends: null, severity: '', instruction: null, zones: ['CAZ072'] }];
 test('white-out verdict trusts sensors, never clears the ridges under a warning, never guesses', () => {
   assert.equal(whiteout([g(0.2)], [], 1e12).level, 'yes');
   assert.equal(whiteout([g(0.75)], bw, 1e12).level, 'ridges');
@@ -49,6 +49,12 @@ test('Reno uses its own sensor and warnings', () => {
   const r = localTo('reno', [g(0.2), { ...g(5), station: 'KRNO' }], bw);
   assert.deepEqual([r.ground.length, r.ground[0].station, r.alerts!.length], [1, 'KRNO', 0]);
   assert.equal(localTo('northstar', r.ground, bw).ground.length, 0);
+});
+test('safety: each place gets the warnings for its own zone, and missing warnings are never good news', () => {
+  const west = [{ ...bw[0], zones: ['CAZ133', 'CAZ136'] }], slide = [{ ...bw[0], event: 'Avalanche Warning' }];
+  for (const id of ['donner-pass', 'sugar-bowl', 'kirkwood', 'sierra', 'tahoe']) assert.equal(localTo(id, [], west).alerts!.length, 1, id);
+  assert.equal(localTo('northstar', [], west).alerts!.length, 0); assert.equal(localTo('kirkwood', [], slide).alerts!.length, 1); assert.equal(localTo('reno', [], slide).alerts!.length, 0);
+  assert.equal(whiteout([g(10)], null, 1e12).level, 'unknown');
 });
 test('visibility wording', () => { assert.equal(fmtVis(0.752), '¾ mile'); assert.equal(fmtVis(1.5), '1½ miles'); assert.equal(fmtVis(1), '1 mile'); assert.equal(fmtVis(10), '10 miles or more'); });
 test('next bluebird falls back to best odds', () => {
